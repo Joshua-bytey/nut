@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Meta World: My City — 3D Executive Edition</title>
+  <link rel="stylesheet" href="./css/main.css" />
+  <link rel="stylesheet" href="./css/gacha.css" />
+  <style>
+    /* Full-Screen 3D Board Viewport & Bottom Skill/Dice Dock */
+    #game-screen {
+      position: relative; padding: 0; background: #070d1b;
+    }
+    #three-board-mount {
+      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
+    }
+    .hud-overlay-top {
+      position: relative; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; pointer-events: none;
+    }
+    .player-badge {
+      background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(8px);
+      border: 1.5px solid #38bdf8; border-radius: 14px; padding: 7px 14px;
+      font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+    }
+    .player-badge.p2 { border-color: #f43f5e; }
+    .floating-toast {
+      position: relative; z-index: 10; align-self: center;
+      background: rgba(15, 23, 42, 0.88); border: 1px solid #fde047;
+      color: #fef08a; padding: 6px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 800; pointer-events: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+    }
+    .bottom-card-dock {
+      position: absolute; bottom: 12px; left: 0; right: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      padding: 0 12px;
+    }
+    .skill-cards-row {
+      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+    }
+    .skill-card-btn {
+      background: linear-gradient(180deg, #3b0764 0%, #1e1b4b 100%);
+      border: 1.5px solid #c084fc; border-radius: 12px;
+      padding: 6px 11px; color: #f3e8ff; font-size: 11.5px; font-weight: 800;
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+    }
+    .skill-card-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dice-cards-row {
+      display: flex; gap: 10px; justify-content: center; width: 100%; max-width: 480px;
+    }
+    .dice-card-btn {
+      flex: 1; padding: 14px 10px; border-radius: 14px;
+      background: linear-gradient(180deg, #2563eb 0%, #1e3a8a 100%);
+      border: 2px solid #93c5fd; color: #fff; font-size: 15px; font-weight: 900;
+      cursor: pointer; box-shadow: 0 8px 22px rgba(37, 99, 235, 0.55);
+      transition: transform 0.12s;
+    }
+    .dice-card-btn:hover:not(:disabled) { transform: translateY(-4px); border-color: #fde047; }
+    .dice-card-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    #victory-banner {
+      position: fixed; inset: 0; z-index: 480;
+      background: rgba(5, 9, 20, 0.88); backdrop-filter: blur(10px);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 20px;
+    }
+    #victory-banner.active { display: flex; }
+  </style>
+</head>
+<body>
+
+  <!-- 0. LOGIN SCREEN -->
+  <section id="login-screen">
+    <div class="login-card">
+      <div style="font-size:44px;margin-bottom:8px;">🏙️💼</div>
+      <h2 style="margin:0;color:#fde047;">META WORLD: MY CITY 3D</h2>
+      <p style="font-size:13px;color:#94a3b8;margin:6px 0 12px;">ตั้งชื่อผู้บริหารของคุณเพื่อเข้าสู่ห้องทำงาน CEO</p>
+      <input id="input-player-name" class="login-input" placeholder="เช่น กาย หงิด หรือชื่อของคุณ..." maxlength="16" />
+      <button id="btn-guest-login" class="btn-primary">🚀 เข้าสู่ห้องทำงาน (Guest)</button>
+      <button id="btn-google-login" class="btn-primary" style="margin-top:8px;background:#fff;color:#0f172a;">🔵 ล็อกอินด้วย Google</button>
+    </div>
+  </section>
+
+  <!-- 1. EXECUTIVE CEO OFFICE LOBBY -->
+  <section id="lobby-screen">
+    <div class="office-window"><div class="city-skyline"></div></div>
+    <div class="lobby-top-hud">
+      <div></div>
+      <div class="currency-group">
+        <div class="currency-pill">🪙 <span id="hud-gold">4,117,600</span></div>
+        <div class="currency-pill">💠 <span id="hud-blue-gems">101,728</span></div>
+        <div class="currency-pill">♦️ <span id="hud-red-gems">15,000</span></div>
+        <button id="btn-fullscreen" class="currency-pill" style="cursor:pointer;" title="ขยายเต็มจอ">⛶</button>
+        <button id="btn-mute-sfx" class="currency-pill" style="cursor:pointer;">🔊</button>
+      </div>
+    </div>
+
+    <div class="left-icon-dock">
+      <button class="dock-circle-btn" id="dock-deck">🧑‍💼<span class="dock-badge">Lv.<span id="hud-level">41</span></span></button>
+      <button class="dock-circle-btn" id="dock-gacha">🌠<span class="dock-badge" style="color:#f43f5e;">กาชา</span></button>
+      <button class="dock-circle-btn" id="dock-rank">🏆<span class="dock-badge"><span id="hud-trophies">1250</span></span></button>
+    </div>
+
+    <div class="ceo-stage">
+      <div class="ceo-avatar">🧑🏽‍💼</div>
+      <div class="ceo-desk"><div id="desk-ceo-name" class="desk-nameplate">CEO_Player</div></div>
+    </div>
+
+    <div class="bottom-right-actions">
+      <button id="btn-open-deck" class="btn-metaworld-card">
+        <span style="font-size:11px;color:#bfdbfe;">เมตาเวิลด์</span>
+        <span style="font-size:16px;">จัดเด็ค (<span id="hud-cost-sum">23</span>/<span id="hud-cost-cap">18</span>)</span>
+      </button>
+      <button id="btn-open-play" class="btn-start-gold">🎲 เริ่มเกม</button>
+    </div>
+  </section>
+
+  <!-- MODAL: 1,000-BOX GACHA -->
+  <div id="gacha-modal">
+    <div class="gacha-topbar">
+      <button id="btn-close-gacha" class="gacha-back-btn">❮ สุ่มตัวละคร</button>
+      <div class="currency-group">
+        <div class="currency-pill">♦️ <span id="gacha-red-gems">15,000</span></div>
+        <div class="currency-pill">🎟️ <span id="gacha-tickets">10</span></div>
+      </div>
+    </div>
+    <div class="gacha-body">
+      <div class="gacha-sidebar">
+        <button class="gacha-banner-tab active" data-banner="legendary">
+          <div style="font-weight:900;font-size:13px;">รับตัวละครระดับตำนาน</div>
+          <div style="font-size:11px;opacity:0.8;margin-top:3px;">🕒 เหลือเวลา 19 วัน 8 ชั่วโมง</div>
+        </button>
+        <button class="gacha-banner-tab" data-banner="epic">
+          <div style="font-weight:900;font-size:13px;">รับระดับมหากาพย์</div>
+          <div style="font-size:11px;opacity:0.8;margin-top:3px;">🕒 เหลือเวลา 14 วัน 8 ชั่วโมง</div>
+        </button>
+        <button class="gacha-banner-tab" data-banner="standard">
+          <div style="font-weight:900;font-size:13px;">สุ่มทั่วไป</div>
+          <div style="font-size:11px;opacity:0.8;margin-top:3px;">ตู้ถาวร</div>
+        </button>
+      </div>
+
+      <div class="gacha-right-info">
+        <div style="display:flex;gap:6px;">
+          <button id="btn-show-rates" class="currency-pill" style="cursor:pointer;">% ข้อมูลอัตรา</button>
+          <button id="btn-reset-box" class="currency-pill" style="cursor:pointer;color:#fde047;">🔄 รีเซ็ตกล่อง</button>
+        </div>
+        <div class="box-counter-card">
+          <div style="font-size:11px;color:#cbd5e1;">จำนวนที่เหลืออยู่</div>
+          <div id="box-remaining-text" style="font-size:16px;font-weight:900;color:#fde047;">544 / 1000</div>
+        </div>
+      </div>
+
+      <div class="gacha-showcase">
+        <div id="gacha-hero-art" class="gacha-hero-art">👒🐕</div>
+        <div class="gacha-nameplate">
+          <button id="btn-preview-skill" class="currency-pill" style="margin:0 auto 6px;cursor:pointer;">✊ สกิล</button>
+          <div id="gacha-quote" style="font-size:13px;color:#fef08a;">ออกไปท่องเที่ยวตามสถานที่ต่างๆ ที่อยากไปกันเถอะ☆</div>
+          <div style="font-size:26px;font-weight:900;margin-top:2px;">
+            <span id="gacha-char-name">"โซฟี" นักท่องฤดูใบไม้ร่วง</span>
+            <span id="gacha-rarity-tag" class="rarity-pill-gold">ตำนาน</span>
+          </div>
+        </div>
+        <div class="gacha-summon-row">
+          <button id="btn-summon-1" class="btn-summon-blue"><span>สุ่ม 1 ครั้ง</span><span>♦️ <strong id="cost-1-text">500</strong></span></button>
+          <button id="btn-summon-10" class="btn-summon-blue"><span>สุ่ม 10 ครั้ง</span><span>♦️ <strong id="cost-10-text">5,000</strong></span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GACHA CINEMATIC -->
+  <div id="gacha-cinematic">
+    <div id="meteor-stage" class="meteor-core"></div>
+    <div id="results-modal" class="results-grid-modal">
+      <h3 style="margin:0;color:#fde047;">✨ ผลการสุ่มตัวละคร ✨</h3>
+      <div id="pull-cards-wrap" class="pull-cards-wrap"></div>
+      <button id="btn-close-results" class="btn-primary" style="max-width:200px;">ตกลง</button>
+    </div>
+  </div>
+
+  <!-- MODAL: 16-CHARACTER DECK BUILDER -->
+  <div id="deck-modal" class="sub-modal">
+    <div class="sub-modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">🧑‍💼 จัดเด็ค 4 ตัวละคร (ทั้งหมด 16 ตัว)</h3>
+        <button class="currency-pill" onclick="document.getElementById('deck-modal').classList.remove('active')">✕ ปิด</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap;">
+        <span>เพดาน COST:</span>
+        <button class="currency-pill cap-btn" data-cap="12">มือใหม่ 12</button>
+        <button class="currency-pill cap-btn" data-cap="18" style="border-color:#fde047;">โปร 18</button>
+        <button class="currency-pill cap-btn" data-cap="22">แชมเปี้ยน 22</button>
+        <strong id="deck-cost-status" style="margin-left:auto;color:#38bdf8;">COST: 0 / 18</strong>
+      </div>
+      <div id="deck-slots-row" class="deck-slots-row"></div>
+      <div id="char-roster-grid" class="char-roster-grid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: PLAY MODE -->
+  <div id="play-modal" class="sub-modal">
+    <div class="sub-modal-box" style="max-width:520px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">🎲 เลือกห้องแข่งขัน 3D</h3>
+        <button class="currency-pill" onclick="document.getElementById('play-modal').classList.remove('active')">✕ ปิด</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px;">
+        <button id="btn-quick-match" class="btn-start-gold" style="width:100%;">⚡ จับคู่ด่วน (สุ่มเดินก่อน/หลัง)</button>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-create-room" class="btn-primary">สร้างห้อง 6 หลัก</button>
+          <input id="input-room-code" class="login-input" style="margin:0;text-align:center;" placeholder="รหัส 6 หลัก" maxlength="6" />
+          <button id="btn-join-room" class="btn-primary" style="background:#059669;">เข้าห้อง</button>
+        </div>
+        <div id="room-code-display" style="color:#fde047;font-weight:900;text-align:center;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LEADERBOARD -->
+  <div id="rank-modal" class="sub-modal">
+    <div class="sub-modal-box" style="max-width:500px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">🏆 อันดับผู้บริหาร Top 50</h3>
+        <button class="currency-pill" onclick="document.getElementById('rank-modal').classList.remove('active')">✕ ปิด</button>
+      </div>
+      <div id="leaderboard-list" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- RUNNING MATCHMAKING -->
+  <div id="matchmaking-overlay">
+    <div class="runner-track">🏃💨</div>
+    <h2 style="margin:12px 0 4px;">กำลังวิ่งค้นหาคู่ต่อสู้...</h2>
+    <button id="btn-cancel-mm" class="currency-pill" style="margin-top:12px;cursor:pointer;color:#f87171;">ยกเลิก</button>
+  </div>
+
+  <!-- 1st vs 2nd TURN DRAFT -->
+  <div id="draft-overlay">
+    <h2 style="color:#fde047;margin:0;">🎴 เลือกการ์ดชิงสิทธิ์เดินก่อน (1st) หรือเดินหลัง (2nd)</h2>
+    <div class="draft-cards">
+      <div class="draft-card" data-pick="0">?</div>
+      <div class="draft-card" data-pick="1">?</div>
+      <div class="draft-card" data-pick="2">?</div>
+      <div class="draft-card" data-pick="3">?</div>
+    </div>
+  </div>
+
+  <!-- 2. FULL-SCREEN 3D GAME BOARD -->
+  <section id="game-screen">
+    <div id="three-board-mount"></div>
+
+    <div class="hud-overlay-top">
+      <div class="player-badge">
+        <strong id="p1-hud-name" style="color:#38bdf8;">P1</strong><br/>
+        💰 $<span id="p1-hud-money">2000</span> | ⭐ <span id="p1-hud-pts">0</span>/18
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:auto;">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span style="background:#dc2626;padding:4px 12px;border-radius:999px;font-weight:900;">⏱️ <span id="turn-timer-val">25</span>s</span>
+          <button id="btn-cam-angle" class="currency-pill" style="cursor:pointer;">🎥 มุมกล้อง</button>
+        </div>
+        <div id="turn-indicator" style="font-weight:900;color:#fde047;text-shadow:0 2px 6px #000;">เทิร์นของคุณ</div>
+      </div>
+
+      <div class="player-badge p2">
+        <strong id="p2-hud-name" style="color:#fda4af;">P2</strong><br/>
+        💰 $<span id="p2-hud-money">2000</span> | ⭐ <span id="p2-hud-pts">0</span>/18
+      </div>
+    </div>
+
+    <div id="floating-toast" class="floating-toast">พร้อมเริ่มการแข่งขัน!</div>
+
+    <div class="bottom-card-dock">
+      <div id="skill-cards-row" class="skill-cards-row"></div>
+      <div id="dice-cards-row" class="dice-cards-row"></div>
+    </div>
+  </section>
+
+  <!-- VICTORY / BANKRUPT CINEMATIC BANNER -->
+  <div id="victory-banner">
+    <div id="vic-emoji" style="font-size:74px;">🏆</div>
+    <h1 id="vic-title" style="margin:6px 0;color:#fde047;font-size:32px;">VICTORY!</h1>
+    <p id="vic-reason" style="font-size:16px;color:#e2e8f0;margin:4px 0 14px;"></p>
+    <div id="vic-rewards" class="currency-pill" style="font-size:15px;margin-bottom:18px;"></div>
+    <button id="btn-vic-lobby" class="btn-start-gold">กลับสู่ห้องทำงาน CEO</button>
+  </div>
+
+  <script type="module">
+    import { SFX } from "./js/sound.js";
+    import { PLAYER_DATA, loginAsGuest, loginWithGoogle, syncPlayerData, fetchLiveLeaderboard } from "./js/player-store.js";
+    import { BOX_BANNERS, summonFromBox, resetBox } from "./js/gacha-system.js";
+    import { createPrivateRoom, joinPrivateRoom, joinPublicQueue, leaveRoom } from "./js/network-match.js";
+    import { ALL_CHARACTERS, MatchController } from "./js/game-engine.js";
+    import { Board3DEngine } from "./js/board-3d.js";
+
+    let activeBanner = "legendary";
+    let board3D = null;
+
+    const match = new MatchController({
+      onRender: renderMatchHUD,
+      onToast: (msg) => { document.getElementById("floating-toast").textContent = msg; },
+      onSkillFX: (tileIdx, color) => { if (board3D) board3D.triggerSkillFX(tileIdx, color); },
+      onVictoryLine: (line) => { if (board3D) board3D.triggerVictoryLaser(line); },
+      onTimerTick: (sec) => { document.getElementById("turn-timer-val").textContent = sec; },
+      onGameOver: ({ isWin, reason, redGemReward, goldReward, trophyDelta }) => {
+        document.getElementById("vic-emoji").textContent = isWin ? "👑🏆" : "💸📉";
+        document.getElementById("vic-title").textContent = isWin ? "VICTORY!" : "DEFEAT";
+        document.getElementById("vic-reason").textContent = reason;
+        document.getElementById("vic-rewards").textContent = `+${redGemReward} ♦️ | +${goldReward.toLocaleString()} 🪙 | ถ้วย ${trophyDelta >= 0 ? "+" : ""}${trophyDelta}`;
+        document.getElementById("victory-banner").classList.add("active");
+      }
+    });
+
+    document.getElementById("btn-vic-lobby").onclick = () => {
+      document.getElementById("victory-banner").classList.remove("active");
+      document.getElementById("game-screen").classList.remove("active");
+      document.getElementById("lobby-screen").classList.add("active");
+      refreshLobby();
+    };
+
+    document.getElementById("btn-fullscreen").onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    };
+
+    // --- LOGIN ---
+    document.getElementById("btn-guest-login").onclick = async () => {
+      SFX.click();
+      await loginAsGuest(document.getElementById("input-player-name").value);
+      openLobby();
+    };
+    document.getElementById("btn-google-login").onclick = async () => {
+      SFX.click();
+      await loginWithGoogle();
+      openLobby();
+    };
+
+    function openLobby() {
+      document.getElementById("login-screen").classList.add("hide");
+      document.getElementById("lobby-screen").classList.add("active");
+      refreshLobby();
+    }
+
+    function refreshLobby() {
+      document.getElementById("hud-gold").textContent = PLAYER_DATA.gold.toLocaleString();
+      document.getElementById("hud-blue-gems").textContent = PLAYER_DATA.blueGems.toLocaleString();
+      document.getElementById("hud-red-gems").textContent = PLAYER_DATA.redGems.toLocaleString();
+      document.getElementById("hud-level").textContent = PLAYER_DATA.level;
+      document.getElementById("hud-trophies").textContent = PLAYER_DATA.trophies;
+      document.getElementById("desk-ceo-name").textContent = PLAYER_DATA.name;
+
+      const sumCost = PLAYER_DATA.deck.reduce((acc, id) => acc + (ALL_CHARACTERS.find((c) => c.id === id)?.cost || 0), 0);
+      document.getElementById("hud-cost-sum").textContent = sumCost;
+      document.getElementById("hud-cost-cap").textContent = PLAYER_DATA.costCap;
+    }
+
+    document.getElementById("btn-mute-sfx").onclick = (e) => {
+      SFX.muted = !SFX.muted;
+      e.target.textContent = SFX.muted ? "🔇" : "🔊";
+    };
+
+    // --- DOCK ---
+    document.getElementById("dock-gacha").onclick = () => {
+      SFX.click();
+      document.getElementById("gacha-modal").classList.add("active");
+      renderGachaUI();
+    };
+    document.getElementById("btn-close-gacha").onclick = () => {
+      SFX.click();
+      document.getElementById("gacha-modal").classList.remove("active");
+      refreshLobby();
+    };
+    document.getElementById("dock-deck").onclick = document.getElementById("btn-open-deck").onclick = () => {
+      SFX.click();
+      document.getElementById("deck-modal").classList.add("active");
+      renderDeckBuilder();
+    };
+    document.getElementById("btn-open-play").onclick = () => {
+      SFX.click();
+      const sumCost = PLAYER_DATA.deck.reduce((acc, id) => acc + (ALL_CHARACTERS.find((c) => c.id === id)?.cost || 0), 0);
+      if (sumCost > PLAYER_DATA.costCap) {
+        alert(`COST เด็ค (${sumCost}) เกินเพดาน ${PLAYER_DATA.costCap}! กรุณาปรับเด็คก่อน`);
+        document.getElementById("deck-modal").classList.add("active");
+        renderDeckBuilder();
+        return;
+      }
+      document.getElementById("play-modal").classList.add("active");
+    };
+    document.getElementById("dock-rank").onclick = async () => {
+      SFX.click();
+      document.getElementById("rank-modal").classList.add("active");
+      const list = await fetchLiveLeaderboard();
+      document.getElementById("leaderboard-list").innerHTML = list.map((u, i) => `
+        <div class="currency-pill" style="justify-content:space-between;border-radius:12px;padding:10px 14px;">
+          <span>#${i + 1} ${u.name} (Lv.${u.level})</span>
+          <span style="color:#fde047;">🏆 ${u.trophies}</span>
+        </div>
+      `).join("");
+    };
+
+    // --- GACHA ---
+    document.querySelectorAll(".gacha-banner-tab").forEach((btn) => {
+      btn.onclick = () => {
+        SFX.click();
+        document.querySelectorAll(".gacha-banner-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeBanner = btn.dataset.banner;
+        renderGachaUI();
+      };
+    });
+
+    function renderGachaUI() {
+      const b = BOX_BANNERS[activeBanner];
+      const box = PLAYER_DATA.boxes[activeBanner];
+      document.getElementById("gacha-red-gems").textContent = PLAYER_DATA.redGems.toLocaleString();
+      document.getElementById("gacha-tickets").textContent = PLAYER_DATA.summonTickets;
+      document.getElementById("box-remaining-text").textContent = `${box.remaining} / ${box.total}`;
+      document.getElementById("gacha-hero-art").textContent = b.artIcon;
+      document.getElementById("gacha-quote").textContent = b.quote;
+      document.getElementById("gacha-char-name").textContent = b.charName;
+      document.getElementById("gacha-rarity-tag").textContent = b.rarityTag;
+      document.getElementById("cost-1-text").textContent = PLAYER_DATA.summonTickets > 0 ? "1 🎟️" : b.cost1.toLocaleString();
+      document.getElementById("cost-10-text").textContent = b.cost10.toLocaleString();
+    }
+
+    document.getElementById("btn-show-rates").onclick = () => {
+      const b = BOX_BANNERS[activeBanner];
+      alert(`📊 ข้อมูลอัตราตู้: ${b.tabTitle}\n\n` + b.rates.map((r) => `• ${r.tier}: ${r.name} (เหลือ ${r.countInBox} ชิ้น / ~${r.rate})`).join("\n"));
+    };
+    document.getElementById("btn-preview-skill").onclick = () => alert(`✊ ข้อมูลสกิล\n\n${BOX_BANNERS[activeBanner].skillSummary}`);
+    document.getElementById("btn-reset-box").onclick = async () => {
+      if (confirm("รีเซ็ตจำนวนของในกล่องกลับเป็น 1,000 / 1,000?")) {
+        await resetBox(activeBanner);
+        renderGachaUI();
+      }
+    };
+
+    async function doSummon(count) {
+      try {
+        const results = await summonFromBox(activeBanner, count);
+        renderGachaUI();
+        SFX.gachaRoll(Math.max(...results.map((r) => r.rarity)));
+
+        const cin = document.getElementById("gacha-cinematic");
+        const meteor = document.getElementById("meteor-stage");
+        const resBox = document.getElementById("results-modal");
+        cin.classList.add("active");
+        meteor.style.display = "block";
+        resBox.classList.remove("show");
+
+        setTimeout(() => {
+          meteor.style.display = "none";
+          resBox.classList.add("show");
+          document.getElementById("pull-cards-wrap").innerHTML = results.map((item) => `
+            <div class="pull-item-card r${item.rarity}">
+              <div style="font-size:28px;">${item.icon}</div>
+              <div>${"★".repeat(item.rarity)}</div>
+              <div style="margin-top:4px;">${item.name}</div>
+            </div>
+          `).join("");
+        }, 1000);
+      } catch (e) { alert(e.message); }
+    }
+
+    document.getElementById("btn-summon-1").onclick = () => doSummon(1);
+    document.getElementById("btn-summon-10").onclick = () => doSummon(10);
+    document.getElementById("btn-close-results").onclick = () => document.getElementById("gacha-cinematic").classList.remove("active");
+
+    // --- DECK BUILDER ---
+    document.querySelectorAll(".cap-btn").forEach((btn) => {
+      btn.onclick = async () => {
+        SFX.click();
+        await syncPlayerData({ costCap: Number(btn.dataset.cap) });
+        renderDeckBuilder();
+        refreshLobby();
+      };
+    });
+
+    function renderDeckBuilder() {
+      const sumCost = PLAYER_DATA.deck.reduce((acc, id) => acc + (ALL_CHARACTERS.find((c) => c.id === id)?.cost || 0), 0);
+      const statusEl = document.getElementById("deck-cost-status");
+      statusEl.textContent = `COST: ${sumCost} / ${PLAYER_DATA.costCap}`;
+      statusEl.style.color = sumCost > PLAYER_DATA.costCap ? "#f87171" : "#4ade80";
+
+      document.getElementById("deck-slots-row").innerHTML = [0, 1, 2, 3].map((idx) => {
+        const ch = ALL_CHARACTERS.find((c) => c.id === PLAYER_DATA.deck[idx]);
+        return `<div class="deck-slot">${ch ? `<div style="font-size:24px;">${ch.icon}</div><div>${ch.name}</div><div style="color:#fde047;">COST ${ch.cost}</div>` : "ช่องว่าง"}</div>`;
+      }).join("");
+
+      document.getElementById("char-roster-grid").innerHTML = ALL_CHARACTERS.map((ch) => {
+        const unlocked = PLAYER_DATA.unlockedChars.includes(ch.id);
+        const inDeck = PLAYER_DATA.deck.includes(ch.id);
+        return `
+          <div class="char-card ${inDeck ? "selected" : ""} ${!unlocked ? "locked" : ""}" data-toggle="${ch.id}">
+            <div style="display:flex;justify-content:space-between;"><strong>${ch.icon} ${ch.name}</strong><span style="color:#fde047;">C:${ch.cost}</span></div>
+            <div style="font-size:10.5px;color:#94a3b8;margin-top:4px;">${unlocked ? ch.desc : "🔒 ปลดล็อกได้จากตู้กาชา"}</div>
+          </div>
+        `;
+      }).join("");
+
+      document.querySelectorAll(".char-card[data-toggle]").forEach((card) => {
+        card.onclick = async () => {
+          const id = card.dataset.toggle;
+          if (!PLAYER_DATA.unlockedChars.includes(id)) return alert("ตัวละครนี้ยังไม่ปลดล็อก! ไปสุ่มได้ที่ตู้กาชา");
+          SFX.click();
+          let nextDeck = [...PLAYER_DATA.deck];
+          if (nextDeck.includes(id)) {
+            if (nextDeck.length <= 1) return;
+            nextDeck = nextDeck.filter((x) => x !== id);
+          } else {
+            if (nextDeck.length >= 4) nextDeck.shift();
+            nextDeck.push(id);
+          }
+          await syncPlayerData({ deck: nextDeck });
+          renderDeckBuilder();
+          refreshLobby();
+        };
+      });
+    }
+
+    // --- MATCHMAKING & 3D START ---
+    function enter3DBoard() {
+      document.getElementById("lobby-screen").classList.remove("active");
+      document.getElementById("game-screen").classList.add("active");
+      if (!board3D) {
+        board3D = new Board3DEngine(document.getElementById("three-board-mount"));
+      }
+    }
+
+    document.getElementById("btn-cam-angle").onclick = () => {
+      SFX.click();
+      if (board3D) board3D.rotateCamera();
+    };
+
+    function handleOnlineRoomUpdate(room, code, role) {
+      if (room.status === "playing") {
+        document.getElementById("matchmaking-overlay").classList.remove("active");
+        document.getElementById("play-modal").classList.remove("active");
+        enter3DBoard();
+        match.syncOnlineRoom(room, role);
+      }
+    }
+
+    document.getElementById("btn-quick-match").onclick = async () => {
+      SFX.click();
+      document.getElementById("play-modal").classList.remove("active");
+      document.getElementById("matchmaking-overlay").classList.add("active");
+
+      await joinPublicQueue(PLAYER_DATA.costCap, PLAYER_DATA.deck, handleOnlineRoomUpdate, () => {
+        document.getElementById("matchmaking-overlay").classList.remove("active");
+        document.getElementById("draft-overlay").classList.add("active");
+      });
+    };
+
+    document.querySelectorAll(".draft-card").forEach((card) => {
+      card.onclick = () => {
+        SFX.build();
+        const firstRole = Math.random() < 0.5 ? "p1" : "p2";
+        document.getElementById("draft-overlay").classList.remove("active");
+        enter3DBoard();
+        match.startOfflineMatch(PLAYER_DATA.costCap, firstRole);
+      };
+    });
+
+    document.getElementById("btn-create-room").onclick = async () => {
+      try {
+        const code = await createPrivateRoom(PLAYER_DATA.costCap, PLAYER_DATA.deck, handleOnlineRoomUpdate);
+        document.getElementById("room-code-display").textContent = `รหัสห้อง: ${code}`;
+      } catch (e) { alert(e.message); }
+    };
+
+    document.getElementById("btn-join-room").onclick = async () => {
+      try {
+        await joinPrivateRoom(document.getElementById("input-room-code").value, PLAYER_DATA.deck, handleOnlineRoomUpdate);
+      } catch (e) { alert(e.message); }
+    };
+
+    document.getElementById("btn-cancel-mm").onclick = () => {
+      leaveRoom();
+      document.getElementById("matchmaking-overlay").classList.remove("active");
+    };
+
+    // --- 3D SCENE & HUD RENDER ---
+    function renderMatchHUD(engine, jumpingRole = null) {
+      const p1 = engine.players.p1;
+      const p2 = engine.players.p2;
+
+      if (board3D) {
+        board3D.syncState(p1.pos, p2.pos, engine.props, jumpingRole);
+      }
+
+      document.getElementById("p1-hud-name").textContent = p1.name;
+      document.getElementById("p1-hud-money").textContent = p1.money.toLocaleString();
+      document.getElementById("p1-hud-pts").textContent = engine.calcPoints("p1");
+
+      document.getElementById("p2-hud-name").textContent = p2.name;
+      document.getElementById("p2-hud-money").textContent = p2.money.toLocaleString();
+      document.getElementById("p2-hud-pts").textContent = engine.calcPoints("p2");
+
+      const isMyTurn = engine.turn === engine.myRole;
+      document.getElementById("turn-indicator").textContent = isMyTurn ? "🟢 เทิร์นของคุณ — เลือกการ์ดสกิลหรือการ์ดเดิน!" : "🔴 เทิร์นคู่ต่อสู้...";
+
+      // 4 Character Skill Cards
+      const skillRow = document.getElementById("skill-cards-row");
+      skillRow.innerHTML = engine.skillCards.map((sk, i) => `
+        <button class="skill-card-btn" data-skill="${i}" ${!isMyTurn || engine.isAnimating || sk.used ? "disabled" : ""}>
+          <span>${sk.icon}</span>
+          <span>${sk.name}</span>
+        </button>
+      `).join("");
+      skillRow.querySelectorAll("button[data-skill]").forEach((btn) => {
+        btn.onclick = () => engine.playSkillCard(Number(btn.dataset.skill));
+      });
+
+      // 3 Dice / Jump Cards
+      const diceRow = document.getElementById("dice-cards-row");
+      diceRow.innerHTML = engine.diceCards.map((c, i) => `
+        <button class="dice-card-btn" data-dice="${i}" ${!isMyTurn || engine.isAnimating ? "disabled" : ""}>
+          ${c.label}
+        </button>
+      `).join("");
+      diceRow.querySelectorAll("button[data-dice]").forEach((btn) => {
+        btn.onclick = () => engine.playDiceCard(Number(btn.dataset.dice));
+      });
+    }
+  </script>
+</body>
+</html>
