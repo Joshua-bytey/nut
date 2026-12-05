@@ -3,126 +3,306 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Meta World: My City — 3D Executive & Full 21-Char Edition</title>
-  <link rel="stylesheet" href="./css/main.css" />
-  <link rel="stylesheet" href="./css/gacha.css" />
+  <title>Meta World: My City — 3D Executive Edition</title>
   <style>
-    /* Executive Lobby Custom Asset Layer */
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #060b16; color: #f8fafc; user-select: none;
+    }
+
+    /* SHARED GLASSMORPHISM UI */
+    .glass-pill {
+      background: rgba(11, 18, 34, 0.78); backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      border-radius: 999px; padding: 6px 14px; color: #fff;
+      font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+    .btn-gold-3d {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 65%, #b45309 100%);
+      border: 2px solid #fef08a; border-radius: 14px; color: #fff;
+      font-weight: 900; text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+      box-shadow: 0 8px 24px rgba(217, 119, 6, 0.55), inset 0 2px 2px rgba(255,255,255,0.45);
+      cursor: pointer; transition: transform 0.12s, filter 0.15s;
+    }
+    .btn-gold-3d:hover { filter: brightness(1.08); transform: translateY(-2px); }
+    .btn-gold-3d:active { transform: scale(0.97); }
+
+    .btn-blue-3d {
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 65%, #0369a1 100%);
+      border: 2px solid #bae6fd; border-radius: 14px; color: #fff;
+      font-weight: 900; text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+      box-shadow: 0 8px 24px rgba(2, 132, 199, 0.55), inset 0 2px 2px rgba(255,255,255,0.45);
+      cursor: pointer; transition: transform 0.12s, filter 0.15s;
+    }
+    .btn-blue-3d:hover { filter: brightness(1.08); transform: translateY(-2px); }
+    .btn-blue-3d:active { transform: scale(0.97); }
+
+    /* ============ 0. LOGIN SCREEN ============ */
+    #login-screen {
+      position: fixed; inset: 0; z-index: 300;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      background: radial-gradient(circle at 50% 30%, #1e3a8a 0%, #090f1f 65%, #04070f 100%);
+    }
+    #login-screen.hide { display: none; }
+    .login-card {
+      width: 100%; max-width: 410px;
+      background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(16px);
+      border: 2px solid rgba(56, 189, 248, 0.45); border-radius: 26px;
+      padding: 30px 24px; text-align: center;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8);
+    }
+    .login-input {
+      width: 100%; padding: 13px 16px; border-radius: 14px; margin: 14px 0;
+      background: rgba(6, 11, 24, 0.9); border: 1.5px solid #38bdf8;
+      color: #fff; font-size: 15px; font-weight: 700; outline: none;
+    }
+
+    /* ============ 1. 3D CEO OFFICE LOBBY ============ */
     #lobby-screen {
-      background-image: url('./assets/lobby-bg.jpg');
-      background-size: cover;
-      background-position: center;
+      display: none; position: fixed; inset: 0; overflow: hidden;
     }
-    .ceo-avatar img {
-      max-height: 36vh;
-      object-fit: contain;
-      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
+    #lobby-screen.active { display: block; }
+    #lobby-3d-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
     }
 
-    /* Rarity Borders for 21 Characters */
-    .rarity-legendary { border: 2px solid #f59e0b !important; background: linear-gradient(180deg, rgba(217, 119, 6, 0.25), #1e293b) !important; }
-    .rarity-epic { border: 2px solid #a855f7 !important; background: linear-gradient(180deg, rgba(147, 51, 234, 0.25), #1e293b) !important; }
-    .rarity-rare { border: 2px solid #38bdf8 !important; background: linear-gradient(180deg, rgba(2, 132, 199, 0.25), #1e293b) !important; }
-    .rarity-common { border: 2px solid #94a3b8 !important; background: #1e293b !important; }
-
-    .tier-badge {
-      display: inline-block; padding: 1px 6px; border-radius: 6px;
-      font-size: 10px; font-weight: 900; margin-right: 4px;
+    /* Top Currency HUD (Matches Clip 2) */
+    .lobby-top-hud {
+      position: absolute; top: 12px; left: 90px; right: 16px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none;
     }
+    .currency-bar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; }
+
+    /* Left Circular Icon Dock (Matches Clip 2) */
+    .left-dock {
+      position: absolute; top: 14px; left: 16px; z-index: 12;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .dock-btn {
+      width: 62px; height: 62px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #334155, #0f172a);
+      border: 2.5px solid #38bdf8; color: #fff; font-size: 24px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; position: relative;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.65); transition: transform 0.15s;
+    }
+    .dock-btn:hover { transform: scale(1.07); border-color: #fde047; }
+    .dock-tag {
+      position: absolute; bottom: -7px;
+      background: #090f1f; border: 1.5px solid #facc15; color: #fde047;
+      font-size: 10.5px; font-weight: 900; padding: 1px 8px; border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Desk Nameplate Overlay */
+    .desk-name-banner {
+      position: absolute; bottom: 16%; left: 50%; transform: translateX(-50%); z-index: 8;
+      background: linear-gradient(180deg, #eab308 0%, #a16207 100%);
+      border: 2px solid #fef08a; border-radius: 8px; padding: 6px 32px;
+      color: #1c1917; font-size: 17px; font-weight: 900; letter-spacing: 0.5px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.65); pointer-events: none;
+    }
+
+    /* Bottom-Right Meta World + Start Game (Matches Clip 2) */
+    .lobby-bottom-right {
+      position: absolute; bottom: 18px; right: 18px; z-index: 12;
+      display: flex; gap: 12px; align-items: stretch;
+    }
+    .meta-world-btn {
+      padding: 10px 22px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .start-game-btn {
+      padding: 14px 32px; font-size: 20px; display: flex; align-items: center; gap: 8px;
+    }
+
+    /* ============ 2. 1,000-BOX 3D GACHA (Matches Clip 1) ============ */
+    #gacha-modal {
+      position: fixed; inset: 0; z-index: 260; display: none;
+      background: radial-gradient(circle at 60% 45%, #4c1d95 0%, #1e1b4b 55%, #090d1e 100%);
+    }
+    #gacha-modal.active { display: block; }
+    #gacha-3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+
+    .gacha-topbar {
+      position: absolute; top: 12px; left: 16px; right: 16px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .gacha-sidebar {
+      position: absolute; top: 72px; left: 16px; z-index: 10;
+      width: 235px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .gacha-tab {
+      background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(148, 163, 184, 0.35); border-radius: 12px;
+      padding: 11px 14px; text-align: left; color: #e2e8f0; cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .gacha-tab.active {
+      background: linear-gradient(90deg, rgba(255,255,255,0.95), rgba(226,232,240,0.88));
+      color: #0f172a; border-color: #fde047; transform: translateX(6px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+
+    .gacha-top-right-info {
+      position: absolute; top: 70px; right: 18px; z-index: 10;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    }
+    .box-remaining-pill {
+      background: rgba(15, 23, 42, 0.85); border: 1.5px solid #fde047;
+      border-radius: 12px; padding: 8px 16px; text-align: center;
+    }
+
+    .gacha-bottom-showcase {
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 10;
+      width: min(94vw, 620px); text-align: center;
+    }
+    .rarity-badge-gold {
+      display: inline-block; background: linear-gradient(90deg, #d97706, #f59e0b);
+      color: #fff; font-size: 13px; font-weight: 900; padding: 3px 14px;
+      border-radius: 999px; margin-left: 8px; box-shadow: 0 2px 10px rgba(245, 158, 11, 0.65);
+    }
+    .gacha-roll-buttons {
+      display: flex; gap: 14px; justify-content: center; margin-top: 14px;
+    }
+    .roll-btn {
+      min-width: 205px; padding: 13px 20px; font-size: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    /* Gacha Meteor & Results Overlay */
+    #gacha-cinematic {
+      position: fixed; inset: 0; z-index: 450;
+      background: radial-gradient(circle, #1e1b4b 0%, #050814 80%);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+    }
+    #gacha-cinematic.active { display: flex; }
+    .meteor-orb {
+      width: 40px; height: 40px; border-radius: 50%; background: #fde047;
+      box-shadow: 0 0 60px 28px #facc15, 0 0 130px 60px #f59e0b;
+      animation: meteorFly 0.95s cubic-bezier(.22,1,.36,1) forwards;
+    }
+    @keyframes meteorFly {
+      0% { opacity: 1; transform: translate(-220px, -260px) scale(0.4); }
+      75% { opacity: 1; transform: translate(0, 0) scale(1.5); }
+      100% { opacity: 0; transform: translate(0, 0) scale(3.8); }
+    }
+    .results-box {
+      display: none; flex-direction: column; align-items: center; gap: 14px;
+      width: 92%; max-width: 680px; background: rgba(15, 23, 42, 0.95);
+      border: 2px solid #facc15; border-radius: 24px; padding: 22px;
+    }
+    .results-box.show { display: flex; }
+    .pull-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px; width: 100%;
+    }
+    .pull-card {
+      background: #1e293b; border-radius: 12px; padding: 10px 6px; text-align: center;
+      border: 1.5px solid #475569; font-size: 12px; font-weight: 800;
+    }
+    .pull-card.r5 { border-color: #facc15; background: linear-gradient(180deg, #78350f, #1e293b); color: #fde047; }
+    .pull-card.r4 { border-color: #c084fc; background: linear-gradient(180deg, #4c1d95, #1e293b); color: #e9d5ff; }
+
+    /* ============ 3. DECK BUILDER & MODALS ============ */
+    .sub-modal {
+      position: fixed; inset: 0; z-index: 270;
+      background: rgba(5, 9, 20, 0.86); backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .sub-modal.active { display: flex; }
+    .sub-modal-panel {
+      width: 100%; max-width: 880px; max-height: 90dvh; overflow-y: auto;
+      background: rgba(15, 23, 42, 0.96); border: 1.5px solid #38bdf8;
+      border-radius: 22px; padding: 20px;
+    }
+    .deck-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0 16px; }
+    .deck-slot {
+      background: #1e293b; border: 2px dashed #475569; border-radius: 14px;
+      padding: 12px 8px; text-align: center; font-size: 12px; font-weight: 800; min-height: 86px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .roster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 9px; }
+    .char-item {
+      background: #1e293b; border: 1.5px solid #334155; border-radius: 12px;
+      padding: 10px; cursor: pointer; font-size: 12px; transition: transform 0.1s;
+    }
+    .char-item:hover { transform: translateY(-2px); }
+    .char-item.selected { box-shadow: 0 0 0 2px #fde047; }
+    .rarity-legendary { border-color: #f59e0b !important; background: linear-gradient(180deg, rgba(217,119,6,0.28), #1e293b) !important; }
+    .rarity-epic { border-color: #a855f7 !important; background: linear-gradient(180deg, rgba(147,51,234,0.28), #1e293b) !important; }
+    .rarity-rare { border-color: #38bdf8 !important; background: linear-gradient(180deg, rgba(2,132,199,0.28), #1e293b) !important; }
+    .tier-tag { padding: 1px 6px; border-radius: 5px; font-size: 10px; font-weight: 900; margin-right: 4px; }
     .tier-S { background: #ef4444; color: #fff; }
     .tier-A { background: #f59e0b; color: #0f172a; }
     .tier-B { background: #3b82f6; color: #fff; }
     .tier-C { background: #64748b; color: #fff; }
 
-    /* Full-Screen 3D Game Viewport */
-    #game-screen { position: relative; padding: 0; background: #070d1b; }
-    #three-board-mount {
-      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .hud-overlay-top {
-      position: relative; z-index: 10;
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 14px; pointer-events: none;
-    }
-    .player-badge {
-      background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(8px);
-      border: 1.5px solid #38bdf8; border-radius: 14px; padding: 7px 14px;
-      font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
-    }
-    .player-badge.p2 { border-color: #f43f5e; }
-    .floating-toast {
-      position: relative; z-index: 10; align-self: center;
-      background: rgba(15, 23, 42, 0.92); border: 1px solid #fde047;
-      color: #fef08a; padding: 6px 18px; border-radius: 999px;
-      font-size: 13px; font-weight: 800; pointer-events: none;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
-      max-width: 92vw; text-align: center;
-    }
-
-    /* Bottom Skill Charge Cards + Dice Cards */
-    .bottom-card-dock {
-      position: absolute; bottom: 12px; left: 0; right: 0; z-index: 10;
-      display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 10px;
-    }
-    .skill-cards-row {
-      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; max-width: 760px;
-    }
-    .skill-card-btn {
-      position: relative; overflow: hidden;
-      background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);
-      border: 1.5px solid #64748b; border-radius: 12px;
-      padding: 6px 10px; color: #f8fafc; font-size: 11px; font-weight: 800;
-      cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
-      min-width: 132px; transition: transform 0.12s, border-color 0.15s;
-    }
-    .skill-card-btn.ready {
-      border-color: #fde047;
-      background: linear-gradient(180deg, #581c87 0%, #1e1b4b 100%);
-      box-shadow: 0 0 16px rgba(250, 204, 21, 0.5);
-    }
-    .skill-card-btn.ready:hover:not(:disabled) { transform: translateY(-4px); }
-    .skill-card-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .charge-bar-bg {
-      width: 100%; height: 4px; background: rgba(255,255,255,0.15); border-radius: 99px; overflow: hidden; margin-top: 2px;
-    }
-    .charge-bar-fill {
-      height: 100%; background: linear-gradient(90deg, #38bdf8, #fde047); transition: width 0.25s;
-    }
-
-    .dice-cards-row { display: flex; gap: 10px; justify-content: center; width: 100%; max-width: 500px; }
-    .dice-card-btn {
-      flex: 1; padding: 13px 8px; border-radius: 14px;
-      background: linear-gradient(180deg, #2563eb 0%, #1e3a8a 100%);
-      border: 2px solid #93c5fd; color: #fff; font-size: 15px; font-weight: 900;
-      cursor: pointer; transition: transform 0.12s;
-    }
-    .dice-card-btn.double-card {
-      background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
-      border-color: #fde047;
-    }
-    .dice-card-btn:hover:not(:disabled) { transform: translateY(-4px); border-color: #fde047; }
-    .dice-card-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    /* Interactive Tile Target Picker Overlay */
-    #tile-picker-modal {
-      position: fixed; inset: 0; z-index: 460;
-      background: rgba(5, 9, 20, 0.85); backdrop-filter: blur(6px);
-      display: none; flex-direction: column; align-items: center; justify-content: center; padding: 16px;
-    }
-    #tile-picker-modal.active { display: flex; }
-    .picker-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-      gap: 8px; width: 100%; max-width: 660px; max-height: 62dvh; overflow-y: auto; margin: 12px 0;
-    }
-
-    #victory-banner {
-      position: fixed; inset: 0; z-index: 480;
+    /* MATCHMAKING & 1st/2nd DRAFT */
+    #mm-overlay, #draft-overlay, #picker-modal, #victory-overlay {
+      position: fixed; inset: 0; z-index: 350;
       background: rgba(5, 9, 20, 0.92); backdrop-filter: blur(10px);
       display: none; flex-direction: column; align-items: center; justify-content: center;
       text-align: center; padding: 20px;
     }
-    #victory-banner.active { display: flex; }
+    #mm-overlay.active, #draft-overlay.active, #picker-modal.active, #victory-overlay.active { display: flex; }
+    .runner-anim { font-size: 52px; animation: runHop 0.4s infinite alternate ease-in-out; }
+    @keyframes runHop { from { transform: translateY(0); } to { transform: translateY(-16px); } }
+    .draft-row { display: flex; gap: 14px; margin-top: 18px; }
+    .draft-pick {
+      width: 86px; height: 124px; border-radius: 16px;
+      background: linear-gradient(145deg, #2563eb, #0f172a); border: 2px solid #7dd3fc;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px; font-weight: 900; cursor: pointer; transition: transform 0.15s;
+    }
+    .draft-pick:hover { transform: translateY(-6px); border-color: #fde047; }
+
+    /* ============ 4. FULL-SCREEN 3D BOARD ============ */
+    #game-screen { display: none; position: fixed; inset: 0; background: #070d1b; }
+    #game-screen.active { display: block; }
+    #board-3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+
+    .game-top-hud {
+      position: absolute; top: 10px; left: 14px; right: 14px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+    }
+    .p-card-hud {
+      background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px);
+      border: 2px solid #38bdf8; border-radius: 16px; padding: 8px 16px; font-size: 13px;
+    }
+    .p-card-hud.p2 { border-color: #f43f5e; }
+    .toast-banner {
+      position: absolute; top: 74px; left: 50%; transform: translateX(-50%); z-index: 10;
+      background: rgba(15, 23, 42, 0.92); border: 1.5px solid #fde047;
+      color: #fef08a; padding: 6px 20px; border-radius: 999px;
+      font-size: 13px; font-weight: 800; pointer-events: none; white-space: nowrap;
+      max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .game-bottom-dock {
+      position: absolute; bottom: 14px; left: 0; right: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 12px;
+    }
+    .skill-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; max-width: 780px; }
+    .skill-btn {
+      background: rgba(15, 23, 42, 0.9); border: 1.5px solid #64748b; border-radius: 12px;
+      padding: 7px 12px; color: #f8fafc; font-size: 11.5px; font-weight: 800;
+      cursor: pointer; min-width: 142px; text-align: left;
+    }
+    .skill-btn.ready {
+      border-color: #fde047; background: linear-gradient(180deg, #581c87, #1e1b4b);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.55);
+    }
+    .skill-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .charge-track { width: 100%; height: 4px; background: rgba(255,255,255,0.15); border-radius: 99px; margin-top: 4px; overflow: hidden; }
+    .charge-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #fde047); }
+
+    .dice-row { display: flex; gap: 12px; justify-content: center; width: 100%; max-width: 520px; }
+    .dice-btn { flex: 1; padding: 15px 10px; font-size: 16px; }
+    .dice-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
   </style>
 </head>
 <body>
@@ -130,234 +310,239 @@
   <!-- 0. LOGIN SCREEN -->
   <section id="login-screen">
     <div class="login-card">
-      <div style="font-size:44px;margin-bottom:8px;">🏙️💼</div>
-      <h2 style="margin:0;color:#fde047;">META WORLD: MY CITY 3D</h2>
-      <p style="font-size:13px;color:#94a3b8;margin:6px 0 12px;">ตั้งชื่อผู้บริหารของคุณเพื่อเข้าสู่ห้องทำงาน CEO</p>
+      <div style="font-size:48px;margin-bottom:6px;">🏙️💼</div>
+      <h2 style="margin:0;color:#fde047;letter-spacing:0.5px;">META WORLD: MY CITY 3D</h2>
+      <p style="font-size:13px;color:#94a3b8;margin:6px 0 10px;">ตั้งชื่อผู้บริหารของคุณเพื่อเข้าสู่ห้องทำงาน CEO 3D</p>
       <input id="input-player-name" class="login-input" placeholder="เช่น กาย หงิด หรือชื่อของคุณ..." maxlength="16" />
-      <button type="button" id="btn-guest-login" class="btn-primary">🚀 เข้าสู่ห้องทำงาน (Guest)</button>
-      <button type="button" id="btn-google-login" class="btn-primary" style="margin-top:8px;background:#fff;color:#0f172a;">🔵 ล็อกอินด้วย Google</button>
+      <button type="button" id="btn-guest-login" class="btn-blue-3d" style="width:100%;padding:14px;font-size:15px;">🚀 เข้าสู่ห้องทำงาน (Guest)</button>
+      <button type="button" id="btn-google-login" class="btn-gold-3d" style="width:100%;padding:13px;font-size:14px;margin-top:10px;">👑 เข้าเล่นทันที (CEO VIP)</button>
     </div>
   </section>
 
-  <!-- 1. EXECUTIVE CEO OFFICE LOBBY -->
+  <!-- 1. 3D EXECUTIVE CEO OFFICE LOBBY -->
   <section id="lobby-screen">
-    <div class="office-window"><div class="city-skyline"></div></div>
+    <div id="lobby-3d-canvas"></div>
+
     <div class="lobby-top-hud">
-      <div></div>
-      <div class="currency-group">
-        <div class="currency-pill">🪙 <span id="hud-gold">4,117,600</span></div>
-        <div class="currency-pill">💠 <span id="hud-blue-gems">101,728</span></div>
-        <div class="currency-pill">♦️ <span id="hud-red-gems">15,000</span></div>
-        <button type="button" id="btn-fullscreen" class="currency-pill" style="cursor:pointer;" title="ขยายเต็มจอ">⛶</button>
-        <button type="button" id="btn-mute-sfx" class="currency-pill" style="cursor:pointer;">🔊</button>
+      <div class="glass-pill" style="border-color:#fde047;color:#fef08a;">🏙️ แมนฮัตตัน #1</div>
+      <div class="currency-bar">
+        <div class="glass-pill">🪙 <span id="hud-gold">4,117,602</span></div>
+        <div class="glass-pill">💠 <span id="hud-blue-gems">101,728</span></div>
+        <div class="glass-pill">♦️ <span id="hud-red-gems">15,000</span></div>
+        <button type="button" id="btn-fullscreen" class="glass-pill" style="cursor:pointer;" title="ขยายเต็มจอ">⛶</button>
+        <button type="button" id="btn-mute-sfx" class="glass-pill" style="cursor:pointer;">🔊</button>
       </div>
     </div>
 
-    <div class="left-icon-dock">
-      <button type="button" class="dock-circle-btn" id="dock-deck">🧑‍💼<span class="dock-badge">Lv.<span id="hud-level">41</span></span></button>
-      <button type="button" class="dock-circle-btn" id="dock-gacha">🌠<span class="dock-badge" style="color:#f43f5e;">กาชา</span></button>
-      <button type="button" class="dock-circle-btn" id="dock-rank">🏆<span class="dock-badge"><span id="hud-trophies">1250</span></span></button>
+    <div class="left-dock">
+      <button type="button" class="dock-btn" id="dock-deck" title="โปรไฟล์ & จัดเด็ค">
+        🧑‍💼<span class="dock-tag">Lv.<span id="hud-level">41</span></span>
+      </button>
+      <button type="button" class="dock-btn" id="dock-gacha" title="สุ่มตัวละคร 1,000 กล่อง">
+        🌠<span class="dock-tag" style="color:#fda4af;">กาชา</span>
+      </button>
+      <button type="button" class="dock-btn" id="dock-rank" title="อันดับถ้วยรางวัล">
+        🏆<span class="dock-tag"><span id="hud-trophies">1250</span></span>
+      </button>
     </div>
 
-    <div class="ceo-stage">
-      <div id="ceo-avatar-box" class="ceo-avatar">
-        <img src="./assets/ceo-avatar.png" alt="CEO" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
-        <span style="display:block;">🧑🏽‍💼</span>
-      </div>
-      <div class="ceo-desk"><div id="desk-ceo-name" class="desk-nameplate">CEO_Player</div></div>
-    </div>
+    <div id="desk-ceo-name" class="desk-name-banner">กาย หงิด</div>
 
-    <div class="bottom-right-actions">
-      <button type="button" id="btn-open-deck" class="btn-metaworld-card">
-        <span style="font-size:11px;color:#bfdbfe;">เมตาเวิลด์</span>
+    <div class="lobby-bottom-right">
+      <button type="button" id="btn-open-deck" class="btn-blue-3d meta-world-btn">
+        <span style="font-size:11px;color:#e0f2fe;">เมตาเวิลด์</span>
         <span style="font-size:16px;">จัดเด็ค (<span id="hud-cost-sum">22</span>/<span id="hud-cost-cap">22</span>)</span>
       </button>
-      <button type="button" id="btn-open-play" class="btn-start-gold">🎲 เริ่มเกม</button>
+      <button type="button" id="btn-open-play" class="btn-gold-3d start-game-btn">🎲 เริ่มเกม</button>
     </div>
   </section>
 
-  <!-- MODAL: 1,000-BOX GACHA -->
+  <!-- 2. 1,000-BOX 3D GACHA -->
   <div id="gacha-modal">
+    <div id="gacha-3d-canvas"></div>
+
     <div class="gacha-topbar">
-      <button type="button" id="btn-close-gacha" class="gacha-back-btn">❮ สุ่มตัวละคร</button>
-      <div class="currency-group">
-        <div class="currency-pill">♦️ <span id="gacha-red-gems">15,000</span></div>
-        <div class="currency-pill">🎟️ <span id="gacha-tickets">10</span></div>
+      <button type="button" id="btn-close-gacha" class="glass-pill" style="font-size:16px;padding:8px 18px;cursor:pointer;">❮ สุ่มตัวละคร</button>
+      <div class="currency-bar">
+        <div class="glass-pill">♦️ <span id="gacha-red-gems">15,000</span></div>
+        <div class="glass-pill">🎟️ <span id="gacha-tickets">10</span></div>
       </div>
     </div>
-    <div class="gacha-body">
-      <div class="gacha-sidebar">
-        <button type="button" class="gacha-banner-tab active" data-banner="legendary">
-          <div style="font-weight:900;font-size:13px;">รับตัวละครระดับตำนาน</div>
-          <div style="font-size:11px;opacity:0.8;margin-top:3px;">🕒 เหลือเวลา 19 วัน 8 ชั่วโมง</div>
-        </button>
-        <button type="button" class="gacha-banner-tab" data-banner="epic">
-          <div style="font-weight:900;font-size:13px;">รับระดับมหากาพย์</div>
-          <div style="font-size:11px;opacity:0.8;margin-top:3px;">🕒 เหลือเวลา 14 วัน 8 ชั่วโมง</div>
-        </button>
-        <button type="button" class="gacha-banner-tab" data-banner="standard">
-          <div style="font-weight:900;font-size:13px;">สุ่มทั่วไป</div>
-          <div style="font-size:11px;opacity:0.8;margin-top:3px;">ตู้ถาวร</div>
-        </button>
-      </div>
 
-      <div class="gacha-right-info">
-        <div style="display:flex;gap:6px;">
-          <button type="button" id="btn-show-rates" class="currency-pill" style="cursor:pointer;">% ข้อมูลอัตรา</button>
-          <button type="button" id="btn-reset-box" class="currency-pill" style="cursor:pointer;color:#fde047;">🔄 รีเซ็ตกล่อง</button>
-        </div>
-        <div class="box-counter-card">
-          <div style="font-size:11px;color:#cbd5e1;">จำนวนที่เหลืออยู่</div>
-          <div id="box-remaining-text" style="font-size:16px;font-weight:900;color:#fde047;">544 / 1000</div>
-        </div>
-      </div>
+    <div class="gacha-sidebar">
+      <button type="button" class="gacha-tab active" data-banner="legendary">
+        <div style="font-weight:900;font-size:13.5px;">รับตัวละครระดับตำนาน</div>
+        <div style="font-size:11px;opacity:0.8;margin-top:3px;">🕒 เหลือเวลา 19 วัน 8 ชั่วโมง</div>
+      </button>
+      <button type="button" class="gacha-tab" data-banner="epic">
+        <div style="font-weight:900;font-size:13.5px;">รับระดับมหากาพย์</div>
+        <div style="font-size:11px;opacity:0.8;margin-top:3px;">🕒 เหลือเวลา 14 วัน 8 ชั่วโมง</div>
+      </button>
+      <button type="button" class="gacha-tab" data-banner="standard">
+        <div style="font-weight:900;font-size:13.5px;">สุ่มทั่วไป</div>
+        <div style="font-size:11px;opacity:0.8;margin-top:3px;">ตู้ถาวร</div>
+      </button>
+    </div>
 
-      <div class="gacha-showcase">
-        <div id="gacha-hero-art" class="gacha-hero-art">👒✈️</div>
-        <div class="gacha-nameplate">
-          <button type="button" id="btn-preview-skill" class="currency-pill" style="margin:0 auto 6px;cursor:pointer;">✊ สกิล</button>
-          <div id="gacha-quote" style="font-size:13px;color:#fef08a;">ออกไปท่องเที่ยวตามสถานที่ต่างๆ ที่อยากไปกันเถอะ☆</div>
-          <div style="font-size:26px;font-weight:900;margin-top:2px;">
-            <span id="gacha-char-name">โซฟี (เครื่องบินส่วนตัว)</span>
-            <span id="gacha-rarity-tag" class="rarity-pill-gold">ตำนาน</span>
-          </div>
-        </div>
-        <div class="gacha-summon-row">
-          <button type="button" id="btn-summon-1" class="btn-summon-blue"><span>สุ่ม 1 ครั้ง</span><span>♦️ <strong id="cost-1-text">500</strong></span></button>
-          <button type="button" id="btn-summon-10" class="btn-summon-blue"><span>สุ่ม 10 ครั้ง</span><span>♦️ <strong id="cost-10-text">5,000</strong></span></button>
-        </div>
+    <div class="gacha-top-right-info">
+      <div style="display:flex;gap:8px;">
+        <button type="button" id="btn-show-rates" class="glass-pill" style="cursor:pointer;">% ข้อมูลอัตรา</button>
+        <button type="button" id="btn-reset-box" class="glass-pill" style="cursor:pointer;color:#fde047;">🔄 รีเซ็ตกล่อง</button>
+      </div>
+      <div class="box-remaining-pill">
+        <div style="font-size:11px;color:#cbd5e1;">จำนวนที่เหลืออยู่</div>
+        <div id="box-remaining-text" style="font-size:17px;font-weight:900;color:#fde047;">544 / 1000</div>
+      </div>
+    </div>
+
+    <div class="gacha-bottom-showcase">
+      <button type="button" id="btn-preview-skill" class="glass-pill" style="margin-bottom:6px;cursor:pointer;">✊ สกิล</button>
+      <div id="gacha-quote" style="font-size:13.5px;color:#fef08a;text-shadow:0 2px 6px #000;">ออกไปท่องเที่ยวตามสถานที่ต่างๆ ที่อยากไปกันเถอะ☆</div>
+      <div style="font-size:27px;font-weight:900;margin-top:2px;text-shadow:0 3px 10px #000;">
+        <span id="gacha-char-name">"โซฟี" นักท่องฤดูใบไม้ร่วง</span>
+        <span id="gacha-rarity-tag" class="rarity-badge-gold">ตำนาน</span>
+      </div>
+      <div class="gacha-roll-buttons">
+        <button type="button" id="btn-summon-1" class="btn-blue-3d roll-btn">
+          <span>สุ่ม 1 ครั้ง</span><span>♦️ <strong id="cost-1-text">500</strong></span>
+        </button>
+        <button type="button" id="btn-summon-10" class="btn-blue-3d roll-btn">
+          <span>สุ่ม 10 ครั้ง</span><span>♦️ <strong id="cost-10-text">5,000</strong></span>
+        </button>
       </div>
     </div>
   </div>
 
   <!-- GACHA CINEMATIC -->
   <div id="gacha-cinematic">
-    <div id="meteor-stage" class="meteor-core"></div>
-    <div id="results-modal" class="results-grid-modal">
-      <h3 style="margin:0;color:#fde047;">✨ ผลการสุ่มตัวละคร ✨</h3>
-      <div id="pull-cards-wrap" class="pull-cards-wrap"></div>
-      <button type="button" id="btn-close-results" class="btn-primary" style="max-width:200px;">ตกลง</button>
+    <div id="meteor-stage" class="meteor-orb"></div>
+    <div id="results-modal" class="results-box">
+      <h3 style="margin:0;color:#fde047;font-size:22px;">✨ ผลการสุ่มตัวละคร ✨</h3>
+      <div id="pull-cards-wrap" class="pull-grid"></div>
+      <button type="button" id="btn-close-results" class="btn-gold-3d" style="padding:10px 36px;font-size:15px;">ตกลง</button>
     </div>
   </div>
 
-  <!-- MODAL: 21-CHARACTER DECK BUILDER (Matches Video Presets) -->
+  <!-- 3. 21-CHARACTER DECK BUILDER -->
   <div id="deck-modal" class="sub-modal">
-    <div class="sub-modal-box" style="max-width:860px;">
+    <div class="sub-modal-panel">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 style="margin:0;">🧑‍💼 จัดเด็ค 4 ตัวละคร (ครบทั้ง 21 ตัวละคร Tier S–C)</h3>
-        <button type="button" class="currency-pill" onclick="document.getElementById('deck-modal').classList.remove('active')">✕ ปิด</button>
+        <button type="button" class="glass-pill" style="cursor:pointer;" onclick="document.getElementById('deck-modal').classList.remove('active')">✕ ปิด</button>
       </div>
-      <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap;">
-        <button type="button" class="currency-pill cap-btn" data-cap="12">มือใหม่ (12)</button>
-        <button type="button" class="currency-pill cap-btn" data-cap="18">โปร 1 (18)</button>
-        <button type="button" class="currency-pill cap-btn" data-cap="22" style="border-color:#fde047;">โปร 2 (22)</button>
-        <button type="button" id="btn-auto-deck" class="currency-pill" style="background:#0284c7;cursor:pointer;">⚡ จัดวางอัตโนมัติ</button>
-        <button type="button" id="btn-clear-deck" class="currency-pill" style="cursor:pointer;color:#f87171;">🗑️ ยกเลิกทั้งหมด</button>
-        <strong id="deck-cost-status" style="margin-left:auto;color:#38bdf8;">COST: 0 / 22</strong>
+      <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="glass-pill cap-btn" data-cap="12" style="cursor:pointer;">มือใหม่ (12)</button>
+        <button type="button" class="glass-pill cap-btn" data-cap="18" style="cursor:pointer;">โปร 1 (18)</button>
+        <button type="button" class="glass-pill cap-btn" data-cap="22" style="cursor:pointer;border-color:#fde047;">โปร 2 (22)</button>
+        <button type="button" id="btn-auto-deck" class="btn-blue-3d" style="padding:6px 14px;font-size:12px;">⚡ จัดวางอัตโนมัติ</button>
+        <button type="button" id="btn-clear-deck" class="glass-pill" style="cursor:pointer;color:#fda4af;">🗑️ ยกเลิกทั้งหมด</button>
+        <strong id="deck-cost-status" style="margin-left:auto;color:#38bdf8;">COST: 22 / 22</strong>
       </div>
-      <div id="deck-slots-row" class="deck-slots-row"></div>
-      <div id="char-roster-grid" class="char-roster-grid"></div>
+      <div id="deck-slots-row" class="deck-slots"></div>
+      <div id="char-roster-grid" class="roster-grid"></div>
     </div>
   </div>
 
-  <!-- MODAL: PLAY MODE -->
+  <!-- PLAY MODE SELECTOR -->
   <div id="play-modal" class="sub-modal">
-    <div class="sub-modal-box" style="max-width:520px;">
+    <div class="sub-modal-panel" style="max-width:500px;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 style="margin:0;">🎲 เลือกแชนแนลแข่งขัน 3D</h3>
-        <button type="button" class="currency-pill" onclick="document.getElementById('play-modal').classList.remove('active')">✕ ปิด</button>
+        <button type="button" class="glass-pill" style="cursor:pointer;" onclick="document.getElementById('play-modal').classList.remove('active')">✕ ปิด</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px;">
-        <button type="button" id="btn-quick-match" class="btn-start-gold" style="width:100%;">⚡ จับคู่ด่วน (สุ่มเดินก่อน/หลัง)</button>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px;">
+        <button type="button" id="btn-quick-match" class="btn-gold-3d" style="padding:15px;font-size:17px;">⚡ จับคู่ด่วน (สุ่มเดินก่อน/หลัง)</button>
         <div style="display:flex;gap:8px;">
-          <button type="button" id="btn-create-room" class="btn-primary">สร้างห้อง 6 หลัก</button>
+          <button type="button" id="btn-create-room" class="btn-blue-3d" style="padding:10px 14px;font-size:13px;">สร้างห้อง 6 หลัก</button>
           <input id="input-room-code" class="login-input" style="margin:0;text-align:center;" placeholder="รหัส 6 หลัก" maxlength="6" />
-          <button type="button" id="btn-join-room" class="btn-primary" style="background:#059669;">เข้าห้อง</button>
+          <button type="button" id="btn-join-room" class="btn-gold-3d" style="padding:10px 16px;font-size:13px;">เข้าห้อง</button>
         </div>
-        <div id="room-code-display" style="color:#fde047;font-weight:900;text-align:center;"></div>
+        <div id="room-code-display" style="color:#fde047;font-weight:900;text-align:center;font-size:14px;"></div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: LEADERBOARD -->
+  <!-- LEADERBOARD -->
   <div id="rank-modal" class="sub-modal">
-    <div class="sub-modal-box" style="max-width:500px;">
+    <div class="sub-modal-panel" style="max-width:480px;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <h3 style="margin:0;">🏆 อันดับผู้บริหาร Top 50</h3>
-        <button type="button" class="currency-pill" onclick="document.getElementById('rank-modal').classList.remove('active')">✕ ปิด</button>
+        <button type="button" class="glass-pill" style="cursor:pointer;" onclick="document.getElementById('rank-modal').classList.remove('active')">✕ ปิด</button>
       </div>
-      <div id="leaderboard-list" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;"></div>
+      <div id="leaderboard-list" style="display:flex;flex-direction:column;gap:8px;margin-top:14px;"></div>
     </div>
   </div>
 
-  <!-- RUNNING MATCHMAKING -->
-  <div id="matchmaking-overlay">
-    <div class="runner-track">🏃💨</div>
-    <h2 style="margin:12px 0 4px;">กำลังวิ่งค้นหาคู่ต่อสู้...</h2>
-    <button type="button" id="btn-cancel-mm" class="currency-pill" style="margin-top:12px;cursor:pointer;color:#f87171;">ยกเลิก</button>
+  <!-- MATCHMAKING & DRAFT -->
+  <div id="mm-overlay">
+    <div class="runner-anim">🏃💨</div>
+    <h2 style="margin:14px 0 4px;">กำลังวิ่งค้นหาคู่ต่อสู้...</h2>
+    <button type="button" id="btn-cancel-mm" class="glass-pill" style="margin-top:12px;cursor:pointer;color:#fda4af;">ยกเลิก</button>
   </div>
 
-  <!-- 1st vs 2nd TURN DRAFT -->
   <div id="draft-overlay">
     <h2 style="color:#fde047;margin:0;">🎴 เลือกการ์ดชิงสิทธิ์เดินก่อน (1st) หรือเดินหลัง (2nd)</h2>
-    <div class="draft-cards">
-      <div class="draft-card">?</div>
-      <div class="draft-card">?</div>
-      <div class="draft-card">?</div>
-      <div class="draft-card">?</div>
+    <div class="draft-row">
+      <div class="draft-pick">?</div>
+      <div class="draft-pick">?</div>
+      <div class="draft-pick">?</div>
+      <div class="draft-pick">?</div>
     </div>
   </div>
 
-  <!-- INTERACTIVE SKILL TARGET PICKER (For Sophie, Watson, LeQueen, Estelle, Cypher, Beatrice) -->
-  <div id="tile-picker-modal">
+  <!-- TARGET PICKER FOR INTERACTIVE SKILLS -->
+  <div id="picker-modal">
     <h3 id="picker-title" style="margin:0;color:#fde047;">เลือกเป้าหมายสกิล</h3>
-    <div id="picker-grid" class="picker-grid"></div>
-    <button type="button" id="btn-cancel-picker" class="currency-pill" style="cursor:pointer;">ยกเลิก</button>
+    <div id="picker-grid" class="roster-grid" style="width:100%;max-width:660px;max-height:60dvh;overflow-y:auto;margin:14px 0;"></div>
+    <button type="button" id="btn-cancel-picker" class="glass-pill" style="cursor:pointer;">ยกเลิก</button>
   </div>
 
-  <!-- 2. FULL-SCREEN 3D GAME BOARD -->
+  <!-- 4. FULL-SCREEN 3D BOARD -->
   <section id="game-screen">
-    <div id="three-board-mount"></div>
+    <div id="board-3d-canvas"></div>
 
-    <div class="hud-overlay-top">
-      <div class="player-badge">
-        <strong id="p1-hud-name" style="color:#38bdf8;">P1</strong><br/>
-        💰 $<span id="p1-hud-money">2000</span> | ⭐ <span id="p1-hud-pts">0</span>/18
+    <div class="game-top-hud">
+      <div class="p-card-hud">
+        <strong id="p1-hud-name" style="color:#38bdf8;font-size:15px;">P1</strong><br/>
+        💰 $<span id="p1-hud-money">2,000</span> &nbsp;|&nbsp; ⭐ <span id="p1-hud-pts">0</span>/18
       </div>
 
       <div style="display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:auto;">
         <div style="display:flex;gap:8px;align-items:center;">
-          <span style="background:#dc2626;padding:4px 12px;border-radius:999px;font-weight:900;">⏱️ <span id="turn-timer-val">25</span>s</span>
-          <button type="button" id="btn-cam-angle" class="currency-pill" style="cursor:pointer;">🎥 มุมกล้อง</button>
+          <span style="background:#dc2626;padding:4px 14px;border-radius:999px;font-weight:900;">⏱️ <span id="turn-timer-val">25</span>s</span>
+          <button type="button" id="btn-cam-angle" class="glass-pill" style="cursor:pointer;">🎥 มุมกล้อง</button>
         </div>
-        <div id="turn-indicator" style="font-weight:900;color:#fde047;text-shadow:0 2px 6px #000;">เทิร์นของคุณ</div>
+        <div id="turn-indicator" style="font-weight:900;color:#fde047;text-shadow:0 2px 8px #000;">เทิร์นของคุณ</div>
       </div>
 
-      <div class="player-badge p2">
-        <strong id="p2-hud-name" style="color:#fda4af;">P2</strong><br/>
-        💰 $<span id="p2-hud-money">2000</span> | ⭐ <span id="p2-hud-pts">0</span>/18
+      <div class="p-card-hud p2">
+        <strong id="p2-hud-name" style="color:#fda4af;font-size:15px;">P2</strong><br/>
+        💰 $<span id="p2-hud-money">2,000</span> &nbsp;|&nbsp; ⭐ <span id="p2-hud-pts">0</span>/18
       </div>
     </div>
 
-    <div id="floating-toast" class="floating-toast">พร้อมเริ่มการแข่งขัน!</div>
+    <div id="floating-toast" class="toast-banner">พร้อมเริ่มการแข่งขัน!</div>
 
-    <div class="bottom-card-dock">
-      <div id="skill-cards-row" class="skill-cards-row"></div>
-      <div id="dice-cards-row" class="dice-cards-row"></div>
+    <div class="game-bottom-dock">
+      <div id="skill-cards-row" class="skill-row"></div>
+      <div id="dice-cards-row" class="dice-row"></div>
     </div>
   </section>
 
-  <!-- VICTORY / BANKRUPT CINEMATIC BANNER -->
-  <div id="victory-banner">
-    <div id="vic-emoji" style="font-size:74px;">🏆</div>
-    <h1 id="vic-title" style="margin:6px 0;color:#fde047;font-size:32px;">VICTORY!</h1>
-    <p id="vic-reason" style="font-size:16px;color:#e2e8f0;margin:4px 0 14px;"></p>
-    <div id="vic-rewards" class="currency-pill" style="font-size:15px;margin-bottom:18px;"></div>
-    <button type="button" id="btn-vic-lobby" class="btn-start-gold">กลับสู่ห้องทำงาน CEO</button>
+  <!-- VICTORY / BANKRUPT CINEMATIC -->
+  <div id="victory-overlay">
+    <div id="vic-emoji" style="font-size:78px;">👑🏆</div>
+    <h1 id="vic-title" style="margin:6px 0;color:#fde047;font-size:36px;">VICTORY!</h1>
+    <p id="vic-reason" style="font-size:17px;color:#e2e8f0;margin:4px 0 16px;"></p>
+    <div id="vic-rewards" class="glass-pill" style="font-size:16px;margin-bottom:20px;"></div>
+    <button type="button" id="btn-vic-lobby" class="btn-gold-3d" style="padding:14px 36px;font-size:17px;">กลับสู่ห้องทำงาน CEO</button>
   </div>
 
-  <script>
-    // ================= 1. WEB AUDIO SYNTHESIZER =================
+  <!-- THREE.JS 3D ENGINE + COMPLETE GAME SYSTEM -->
+  <script type="module">
+    import * as THREE from "https://esm.sh/three@0.170.0";
+
+    // ================= 1. WEB AUDIO SFX =================
     const SFX = {
       ctx: null, muted: false,
       init() {
@@ -388,88 +573,502 @@
       victory() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, "triangle", 0.22, 0.18, i * 0.12)); }
     };
 
-    // ================= 2. COMPLETE 21 CHARACTERS DATABASE (TIER S TO C) =================
+    // ================= 2. 3D CEO EXECUTIVE OFFICE SCENE (Matches Clip 2) =================
+    function buildCEOLobby3D(container) {
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1e293b);
+
+      const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 2.35, 5.4);
+      camera.lookAt(0, 1.45, 0);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+
+      // Lights
+      scene.add(new THREE.AmbientLight(0xe0f2fe, 0.9));
+      const sun = new THREE.DirectionalLight(0xfffbeb, 1.4);
+      sun.position.set(4, 8, 6);
+      sun.castShadow = true;
+      scene.add(sun);
+
+      // Panoramic Sky Window Backdrop
+      const sky = new THREE.Mesh(
+        new THREE.PlaneGeometry(16, 9),
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+      );
+      sky.position.set(0, 3.2, -5.5);
+      scene.add(sky);
+
+      // 3D City Skyline outside window
+      const bldgGroup = new THREE.Group();
+      for (let i = -8; i <= 8; i++) {
+        const h = 1.6 + Math.abs(Math.sin(i * 1.7)) * 3.2;
+        const bldg = new THREE.Mesh(
+          new THREE.BoxGeometry(0.75, h, 0.75),
+          new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0x94a3b8 : 0x64748b, roughness: 0.4 })
+        );
+        bldg.position.set(i * 0.85, h / 2 - 0.5, -4.2 - (Math.abs(i) % 3) * 0.4);
+        bldgGroup.add(bldg);
+      }
+      scene.add(bldgGroup);
+
+      // Office Wall Frame around Window
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(4, 8, 1), wallMat);
+      leftWall.position.set(-5.6, 3, -2.5);
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(4, 8, 1), wallMat);
+      rightWall.position.set(5.6, 3, -2.5);
+      scene.add(leftWall, rightWall);
+
+      // Executive CEO Character (Red-haired suited executive from Clip 2)
+      const ceoGroup = new THREE.Group();
+      // Suit Torso
+      const torso = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.48, 1.15, 24),
+        new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.5 })
+      );
+      torso.position.y = 1.35;
+      // White Shirt & Tie
+      const tie = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.65, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x451a03 })
+      );
+      tie.position.set(0, 1.45, 0.42);
+      // Head
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.36, 24, 24),
+        new THREE.MeshStandardMaterial({ color: 0xd99b66, roughness: 0.45 })
+      );
+      head.position.y = 2.22;
+      // Red Hair
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.38, 24, 24, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 })
+      );
+      hair.position.set(0, 2.27, -0.03);
+      ceoGroup.add(torso, tie, head, hair);
+      ceoGroup.position.set(0, 0, -0.2);
+      scene.add(ceoGroup);
+
+      // Executive Beige Desk
+      const deskTop = new THREE.Mesh(
+        new THREE.BoxGeometry(5.2, 0.18, 2.1),
+        new THREE.MeshStandardMaterial({ color: 0xe7d5b8, roughness: 0.35 })
+      );
+      deskTop.position.set(0, 0.92, 0.95);
+      deskTop.receiveShadow = true;
+      scene.add(deskTop);
+
+      // Green Desk Lamp & Coffee Mug (Details from Clip 2)
+      const lampShade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.28, 0.25, 20),
+        new THREE.MeshStandardMaterial({ color: 0x65a30d, emissive: 0x365314, emissiveIntensity: 0.4 })
+      );
+      lampShade.position.set(-1.85, 1.52, 0.55);
+      const lampStand = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.04, 0.12, 0.5, 16),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b })
+      );
+      lampStand.position.set(-1.85, 1.25, 0.55);
+      const mug = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.1, 0.22, 16),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+      );
+      mug.position.set(-0.65, 1.12, 0.75);
+      scene.add(lampShade, lampStand, mug);
+
+      // Subtle Mouse Parallax
+      let targetX = 0, targetY = 0;
+      window.addEventListener("mousemove", (e) => {
+        targetX = (e.clientX / window.innerWidth - 0.5) * 0.55;
+        targetY = (e.clientY / window.innerHeight - 0.5) * 0.25;
+      });
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      let t = 0;
+      function loop() {
+        requestAnimationFrame(loop);
+        t += 0.025;
+        ceoGroup.position.y = Math.sin(t) * 0.025; // Breathing idle motion
+        camera.position.x += (targetX - camera.position.x) * 0.05;
+        camera.position.y += (2.35 - targetY - camera.position.y) * 0.05;
+        camera.lookAt(0, 1.45, 0);
+        renderer.render(scene, camera);
+      }
+      loop();
+    }
+
+    // ================= 3. 3D GACHA SHOWCASE SCENE (Matches Clip 1) =================
+    function buildGacha3D(container) {
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 1.8, 5.2);
+      camera.lookAt(0, 1.3, 0);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xfef3c7, 1.0));
+      const spot = new THREE.PointLight(0xfacc15, 2.5, 15);
+      spot.position.set(1.5, 3.5, 2.5);
+      scene.add(spot);
+
+      // Stylized 3D Character Statue (Sophie Autumn Traveler with Straw Hat & Ribbon)
+      const hero = new THREE.Group();
+      const dress = new THREE.Mesh(
+        new THREE.ConeGeometry(0.65, 1.55, 28),
+        new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.35 })
+      );
+      dress.position.y = 1.0;
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.35, 24, 24),
+        new THREE.MeshStandardMaterial({ color: 0xfde68a })
+      );
+      head.position.y = 2.02;
+      const hatBrim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.75, 0.78, 0.06, 32),
+        new THREE.MeshStandardMaterial({ color: 0xfcd34d })
+      );
+      hatBrim.position.y = 2.28;
+      hatBrim.rotation.z = -0.12;
+      const ribbon = new THREE.Mesh(
+        new THREE.TorusGeometry(0.38, 0.05, 12, 24),
+        new THREE.MeshStandardMaterial({ color: 0xef4444 })
+      );
+      ribbon.rotation.x = Math.PI / 2;
+      ribbon.position.y = 2.32;
+      hero.add(dress, head, hatBrim, ribbon);
+      scene.add(hero);
+
+      // Autumn Leaves / Starlight Particles
+      const pCount = 90;
+      const pGeo = new THREE.BufferGeometry();
+      const posArr = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount * 3; i += 3) {
+        posArr[i] = (Math.random() - 0.5) * 8;
+        posArr[i + 1] = Math.random() * 5;
+        posArr[i + 2] = (Math.random() - 0.5) * 5;
+      }
+      pGeo.setAttribute("position", new THREE.BufferAttribute(posArr, 3));
+      const particles = new THREE.Points(
+        pGeo,
+        new THREE.PointsMaterial({ color: 0xfde047, size: 0.08, transparent: true, opacity: 0.85 })
+      );
+      scene.add(particles);
+
+      let t = 0;
+      function loop() {
+        requestAnimationFrame(loop);
+        t += 0.02;
+        hero.position.y = Math.sin(t) * 0.08;
+        hero.rotation.y = Math.sin(t * 0.6) * 0.25;
+        particles.rotation.y += 0.003;
+        renderer.render(scene, camera);
+      }
+      loop();
+    }
+
+    // ================= 4. FULL-SCREEN 3D BOARD ENGINE =================
+    class Board3DEngine {
+      constructor(container) {
+        this.container = container;
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x070d1b);
+        this.scene.fog = new THREE.FogExp2(0x070d1b, 0.02);
+
+        this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+        this.camera.position.set(0, 14.5, 13.5);
+        this.camera.lookAt(0, 0, 0.5);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.shadowMap.enabled = true;
+        container.innerHTML = "";
+        container.appendChild(this.renderer.domElement);
+
+        this.buildingGroup = new THREE.Group();
+        this.fxGroup = new THREE.Group();
+        this.scene.add(this.buildingGroup, this.fxGroup);
+
+        this.p1Target = new THREE.Vector3();
+        this.p2Target = new THREE.Vector3();
+        this.p1Jump = 0;
+        this.p2Jump = 0;
+        this.camAngle = 0;
+
+        this.scene.add(new THREE.AmbientLight(0xdbeafe, 0.8));
+        const dir = new THREE.DirectionalLight(0xffffff, 1.35);
+        dir.position.set(8, 18, 10);
+        dir.castShadow = true;
+        this.scene.add(dir);
+
+        this.buildBoard();
+        this.buildPawns();
+        window.addEventListener("resize", () => {
+          this.camera.aspect = window.innerWidth / window.innerHeight;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        this.animate();
+      }
+
+      tilePos(idx) {
+        const step = 1.35;
+        let gx = 0, gz = 0;
+        if (idx <= 8) { gx = 4 - idx; gz = 4; }
+        else if (idx <= 16) { gx = -4; gz = 4 - (idx - 8); }
+        else if (idx <= 24) { gx = -4 + (idx - 16); gz = -4; }
+        else { gx = 4; gz = -4 + (idx - 24); }
+        return new THREE.Vector3(gx * step, 0, gz * step);
+      }
+
+      buildBoard() {
+        // Unobstructed Glossy Center Plaza
+        const center = new THREE.Mesh(
+          new THREE.BoxGeometry(9.4, 0.35, 9.4),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.45 })
+        );
+        center.position.y = -0.18;
+        center.receiveShadow = true;
+        this.scene.add(center);
+
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(2.1, 2.35, 48),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.01;
+        this.scene.add(ring);
+
+        const tileGeo = new THREE.BoxGeometry(1.22, 0.32, 1.22);
+        const stripeGeo = new THREE.BoxGeometry(1.18, 0.08, 0.24);
+        const colors = [
+          0x38bdf8, 0xef4444, 0xec4899, 0xef4444, 0xf97316, 0xf97316, 0xec4899, 0xeab308,
+          0x94a3b8, 0xeab308, 0xec4899, 0x22c55e, 0x22c55e, 0x3b82f6, 0xec4899, 0x3b82f6,
+          0xf59e0b, 0xa855f7, 0xec4899, 0xa855f7, 0xef4444, 0xf97316, 0xec4899, 0xeab308,
+          0xa855f7, 0x22c55e, 0xec4899, 0x3b82f6, 0xa855f7, 0xef4444, 0xec4899, 0xf59e0b
+        ];
+
+        for (let i = 0; i < 32; i++) {
+          const pos = this.tilePos(i);
+          const mesh = new THREE.Mesh(
+            tileGeo,
+            new THREE.MeshStandardMaterial({ color: i % 8 === 0 ? 0x1e293b : 0xf8fafc, roughness: 0.4 })
+          );
+          mesh.position.set(pos.x, 0, pos.z);
+          mesh.receiveShadow = true;
+          this.scene.add(mesh);
+
+          const stripe = new THREE.Mesh(
+            stripeGeo,
+            new THREE.MeshStandardMaterial({ color: colors[i], emissive: colors[i], emissiveIntensity: 0.25 })
+          );
+          stripe.position.set(pos.x, 0.18, pos.z - 0.42);
+          this.scene.add(stripe);
+        }
+      }
+
+      buildPawns() {
+        this.p1Mesh = new THREE.Group();
+        const b1 = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.34, 0.85, 20),
+          new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.45 })
+        );
+        b1.position.y = 0.55;
+        const h1 = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 20, 20),
+          new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.5 })
+        );
+        h1.position.y = 1.12;
+        this.p1Mesh.add(b1, h1);
+
+        this.p2Mesh = new THREE.Group();
+        const b2 = new THREE.Mesh(
+          new THREE.ConeGeometry(0.34, 0.95, 20),
+          new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xbe123c, emissiveIntensity: 0.45 })
+        );
+        b2.position.y = 0.6;
+        const h2 = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.22),
+          new THREE.MeshStandardMaterial({ color: 0xfda4af, emissive: 0xf43f5e, emissiveIntensity: 0.5 })
+        );
+        h2.position.y = 1.22;
+        this.p2Mesh.add(b2, h2);
+
+        const s = this.tilePos(0);
+        this.p1Target.set(s.x - 0.22, 0, s.z + 0.15);
+        this.p2Target.set(s.x + 0.22, 0, s.z + 0.15);
+        this.p1Mesh.position.copy(this.p1Target);
+        this.p2Mesh.position.copy(this.p2Target);
+        this.scene.add(this.p1Mesh, this.p2Mesh);
+      }
+
+      syncState(p1Pos, p2Pos, props, jumpRole = null) {
+        const p1 = this.tilePos(p1Pos), p2 = this.tilePos(p2Pos);
+        this.p1Target.set(p1.x - 0.2, 0, p1.z + 0.14);
+        this.p2Target.set(p2.x + 0.2, 0, p2.z + 0.14);
+        if (jumpRole === "p1") this.p1Jump = 1.0;
+        if (jumpRole === "p2") this.p2Jump = 1.0;
+
+        while (this.buildingGroup.children.length) this.buildingGroup.remove(this.buildingGroup.children[0]);
+        for (const [idxStr, pr] of Object.entries(props)) {
+          const base = this.tilePos(Number(idxStr));
+          const col = pr.owner === "p1" ? 0x38bdf8 : 0xf43f5e;
+          if (pr.level === 4) {
+            const tower = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.26, 0.38, 1.5, 8),
+              new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.7 })
+            );
+            tower.position.set(base.x, 0.9, base.z + 0.12);
+            this.buildingGroup.add(tower);
+          } else {
+            for (let b = 0; b < pr.level; b++) {
+              const house = new THREE.Mesh(
+                new THREE.BoxGeometry(0.28, 0.48 + b * 0.12, 0.28),
+                new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.3 })
+              );
+              house.position.set(base.x - 0.32 + b * 0.32, 0.4, base.z + 0.18);
+              this.buildingGroup.add(house);
+            }
+          }
+        }
+      }
+
+      triggerSkillFX(idx, hex = 0xfde047) {
+        const pos = this.tilePos(idx);
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.2, 1.35, 32),
+          new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(pos.x, 0.25, pos.z);
+        this.fxGroup.add(ring);
+        let sc = 0.5;
+        const iv = setInterval(() => {
+          sc += 0.18; ring.scale.set(sc, sc, 1); ring.material.opacity -= 0.08;
+          if (ring.material.opacity <= 0) { clearInterval(iv); this.fxGroup.remove(ring); }
+        }, 30);
+      }
+
+      triggerVictoryLaser(line) {
+        const a = this.tilePos(line[0]), b = this.tilePos(line[line.length - 1]);
+        const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+        const beam = new THREE.Mesh(
+          new THREE.BoxGeometry(a.distanceTo(b) + 1.2, 0.28, 0.38),
+          new THREE.MeshBasicMaterial({ color: 0xfde047 })
+        );
+        beam.position.set(mid.x, 0.65, mid.z);
+        if (Math.abs(a.x - b.x) < 0.5) beam.rotation.y = Math.PI / 2;
+        this.fxGroup.add(beam);
+      }
+
+      rotateCamera() {
+        this.camAngle = (this.camAngle + 1) % 3;
+        if (this.camAngle === 0) this.camera.position.set(0, 14.5, 13.5);
+        if (this.camAngle === 1) this.camera.position.set(9.5, 13.5, 11.5);
+        if (this.camAngle === 2) this.camera.position.set(0, 18.5, 4.5);
+        this.camera.lookAt(0, 0, 0.4);
+      }
+
+      animate() {
+        requestAnimationFrame(() => this.animate());
+        this.p1Mesh.position.lerp(this.p1Target, 0.22);
+        this.p2Mesh.position.lerp(this.p2Target, 0.22);
+        this.p1Mesh.position.y = this.p1Jump > 0 ? Math.sin(this.p1Jump * Math.PI) * 1.4 : 0;
+        this.p2Mesh.position.y = this.p2Jump > 0 ? Math.sin(this.p2Jump * Math.PI) * 1.4 : 0;
+        if (this.p1Jump > 0) this.p1Jump = Math.max(0, this.p1Jump - 0.08);
+        if (this.p2Jump > 0) this.p2Jump = Math.max(0, this.p2Jump - 0.08);
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    // ================= 5. ALL 21 CHARACTERS & GAME STATE =================
     const ALL_CHARS = [
-      // TIER S
-      { id: "sophie", name: "โซฟี", tier: "S", rarity: "legendary", cost: 8, maxUses: 1, reqSteps: 8, icon: "✈️", skillName: "เครื่องบินส่วนตัว", desc: "ย้ายไปยังบล็อกที่ต้องการทันที (ใช้ได้ 1 ครั้ง / เดิน 8 ช่อง)" },
-      { id: "watson", name: "วัตสัน", tier: "S", rarity: "epic", cost: 6, maxUses: 1, reqSteps: 6, icon: "🧭", skillName: "วาร์ปหัวมุม", desc: "ย้ายไปยังหนึ่งในบล็อกหัวมุมที่เลือก (1 ครั้ง / 6 ช่อง)" },
+      { id: "sophie", name: "โซฟี", tier: "S", rarity: "legendary", cost: 8, maxUses: 1, reqSteps: 8, icon: "✈️", skillName: "เครื่องบินส่วนตัว", desc: "ย้ายไปยังบล็อกที่ต้องการทันที (1 ครั้ง / 8 ช่อง)" },
+      { id: "watson", name: "วัตสัน", tier: "S", rarity: "epic", cost: 6, maxUses: 1, reqSteps: 6, icon: "🧭", skillName: "วาร์ปหัวมุม", desc: "ย้ายไปยังบล็อกหัวมุมที่เลือก (1 ครั้ง / 6 ช่อง)" },
       { id: "henry", name: "เฮนรี", tier: "S", rarity: "epic", cost: 5, maxUses: 1, reqSteps: 6, icon: "💰", skillName: "ปันผลอสังหาฯ", desc: "รับเงินตามสัดส่วนอาคารที่มี (1 ครั้ง / 6 ช่อง)" },
-      { id: "beatrice", name: "เบียทริเซ", tier: "S", rarity: "epic", cost: 5, maxUses: 1, reqSteps: 5, icon: "🎴", skillName: "ทำนายลูกเต๋า", desc: "สุ่มการ์ดลูกเต๋า 5 ใบ แล้วเลือกรับ 1 ใบ (1 ครั้ง / 5 ช่อง)" },
-      { id: "yuna", name: "ยุนอา", tier: "S", rarity: "rare", cost: 4, maxUses: 1, reqSteps: 6, icon: "🎲", skillName: "ดับเบิ้ล 12", desc: "สร้างการ์ดลูกเต๋าดับเบิ้ล 12 จำนวน 1 ใบ (1 ครั้ง / 6 ช่อง)" },
-      // TIER A
-      { id: "lequeen", name: "เลอร์ควีน", tier: "A", rarity: "epic", cost: 7, maxUses: 1, reqSteps: 6, icon: "👑", skillName: "เทคโอเวอร์ x2", desc: "จ่ายค่าซื้อต่ออาคารคู่แข่งที่เลือก 2 เท่า (1 ครั้ง / 6 ช่อง)" },
-      { id: "shu", name: "ชูร์", tier: "A", rarity: "epic", cost: 6, maxUses: 1, reqSteps: 6, icon: "🎰", skillName: "รูเล็ตขโมยเงิน", desc: "ขโมยเงินฝ่ายตรงข้ามตามผลหมุนรูเล็ต (1 ครั้ง / 6 ช่อง)" },
+      { id: "beatrice", name: "เบียทริเซ", tier: "S", rarity: "epic", cost: 5, maxUses: 1, reqSteps: 5, icon: "🎴", skillName: "ทำนายลูกเต๋า", desc: "เลือกการ์ดลูกเต๋า 1 จาก 5 ใบ (1 ครั้ง / 5 ช่อง)" },
+      { id: "yuna", name: "ยุนอา", tier: "S", rarity: "rare", cost: 4, maxUses: 1, reqSteps: 6, icon: "🎲", skillName: "ดับเบิ้ล 12", desc: "สร้างการ์ดลูกเต๋าดับเบิ้ล 12 (1 ครั้ง / 6 ช่อง)" },
+      { id: "lequeen", name: "เลอร์ควีน", tier: "A", rarity: "epic", cost: 7, maxUses: 1, reqSteps: 6, icon: "👑", skillName: "เทคโอเวอร์ x2", desc: "ซื้อต่ออาคารคู่แข่งที่เลือก 2 เท่า (1 ครั้ง / 6 ช่อง)" },
+      { id: "shu", name: "ชูร์", tier: "A", rarity: "epic", cost: 6, maxUses: 1, reqSteps: 6, icon: "🎰", skillName: "รูเล็ตขโมยเงิน", desc: "ขโมยเงินคู่แข่งตามผลรูเล็ต (1 ครั้ง / 6 ช่อง)" },
       { id: "nana", name: "นานะ", tier: "A", rarity: "epic", cost: 6, maxUses: 1, reqSteps: 6, icon: "🛍️", skillName: "ย้ายไปร้านค้า", desc: "ย้ายไปยังบล็อกร้านค้า/โอลิมปิก (1 ครั้ง / 6 ช่อง)" },
-      { id: "mirage", name: "มิราจ", tier: "A", rarity: "epic", cost: 5, maxUses: 2, reqSteps: 4, icon: "🪞", skillName: "ตัวลวงคู่", desc: "ติดตั้งตัวลวงคู่สกัดคู่แข่ง (2 ครั้ง / 4 ช่อง)" },
-      { id: "estelle", name: "เอสเทล", tier: "A", rarity: "rare", cost: 3, maxUses: 3, reqSteps: 3, icon: "❄️", skillName: "การ์ดน้ำแข็ง", desc: "ติดตั้งการ์ดน้ำแข็งในบล็อกที่ต้องการ (3 ครั้ง / 3 ช่อง)" },
-      // TIER B
-      { id: "fate", name: "เฟท", tier: "B", rarity: "epic", cost: 6, maxUses: 1, reqSteps: 7, icon: "🔮", skillName: "ลิขิตการ์ดดวง", desc: "ย้ายไปบล็อกการ์ดดวงและเลือกรางวัล (1 ครั้ง / 7 ช่อง)" },
-      { id: "cypher", name: "ไซเฟอร์", tier: "B", rarity: "epic", cost: 5, maxUses: 1, reqSteps: 5, icon: "🕶️", skillName: "ดับไฟทั้งสี", desc: "ดับไฟบล็อกฝ่ายตรงข้ามที่มีสีเดียวกัน (1 ครั้ง / 5 ช่อง)" },
-      { id: "catrina", name: "แคทรีนา", tier: "B", rarity: "rare", cost: 4, maxUses: 1, reqSteps: 6, icon: "🚂", skillName: "เที่ยวการรถไฟ", desc: "ย้ายไปยังบล็อกการรถไฟ/แท็กซี่ (1 ครั้ง / 6 ช่อง)" },
-      { id: "hernandez", name: "เอร์นันเดซ", tier: "B", rarity: "rare", cost: 4, maxUses: 1, reqSteps: 7, icon: "🏁", skillName: "กลับจุดเริ่มต้น", desc: "ย้ายไปยังบล็อก START รับเงินเดือนทันที (1 ครั้ง / 7 ช่อง)" },
-      { id: "leonardo", name: "ลีโอนาร์โด", tier: "B", rarity: "rare", cost: 3, maxUses: 1, reqSteps: 5, icon: "🏛️", skillName: "สร้างแลนด์มาร์ค", desc: "สุ่มอัปเกรดอาคารของเราเป็นแลนด์มาร์ค (1 ครั้ง / 5 ช่อง)" },
+      { id: "mirage", name: "มิราจ", tier: "A", rarity: "epic", cost: 5, maxUses: 2, reqSteps: 4, icon: "🪞", skillName: "ตัวลวงคู่", desc: "ติดตั้งกับดักตัวลวงสกัดคู่แข่ง (2 ครั้ง / 4 ช่อง)" },
+      { id: "estelle", name: "เอสเทล", tier: "A", rarity: "rare", cost: 3, maxUses: 3, reqSteps: 3, icon: "❄️", skillName: "การ์ดน้ำแข็ง", desc: "วางการ์ดน้ำแข็งในบล็อกที่เลือก (3 ครั้ง / 3 ช่อง)" },
+      { id: "fate", name: "เฟท", tier: "B", rarity: "epic", cost: 6, maxUses: 1, reqSteps: 7, icon: "🔮", skillName: "ลิขิตการ์ดดวง", desc: "ย้ายไปบล็อกการ์ดดวงและรับรางวัล (1 ครั้ง / 7 ช่อง)" },
+      { id: "cypher", name: "ไซเฟอร์", tier: "B", rarity: "epic", cost: 5, maxUses: 1, reqSteps: 5, icon: "🕶️", skillName: "ดับไฟทั้งสี", desc: "ตัดค่าเช่าเมืองคู่แข่งทั้งหมด (1 ครั้ง / 5 ช่อง)" },
+      { id: "catrina", name: "แคทรีนา", tier: "B", rarity: "rare", cost: 4, maxUses: 1, reqSteps: 6, icon: "🚂", skillName: "เที่ยวการรถไฟ", desc: "ย้ายไปยังบล็อกการรถไฟ (1 ครั้ง / 6 ช่อง)" },
+      { id: "hernandez", name: "เอร์นันเดซ", tier: "B", rarity: "rare", cost: 4, maxUses: 1, reqSteps: 7, icon: "🏁", skillName: "กลับจุดเริ่มต้น", desc: "ย้ายไปยังจุด START รับเงินเดือน (1 ครั้ง / 7 ช่อง)" },
+      { id: "leonardo", name: "ลีโอนาร์โด", tier: "B", rarity: "rare", cost: 3, maxUses: 1, reqSteps: 5, icon: "🏛️", skillName: "สร้างแลนด์มาร์ค", desc: "สุ่มอัปเกรดอาคารเป็นแลนด์มาร์ค (1 ครั้ง / 5 ช่อง)" },
       { id: "smiling_kid", name: "หนูยิ้ม", tier: "B", rarity: "rare", cost: 3, maxUses: 2, reqSteps: 7, icon: "😄", skillName: "สุ่มเงินเดือน 1-6x", desc: "รับเงินสุ่ม 1–6 เท่าของเงินเดือน (2 ครั้ง / 7 ช่อง)" },
-      // TIER C
-      { id: "washington", name: "วอชิงตัน", tier: "C", rarity: "epic", cost: 5, maxUses: 1, reqSteps: 5, icon: "🏗️", skillName: "เขตพัฒนา", desc: "กำหนดอาคารเป็นเขตพัฒนา อัปแลนด์มาร์คอัตโนมัติ (1 ครั้ง / 5 ช่อง)" },
-      { id: "sakura", name: "ซากุระ", tier: "C", rarity: "rare", cost: 3, maxUses: 1, reqSteps: 5, icon: "🌸", skillName: "วาร์ปหาคู่แข่ง", desc: "ย้ายไปยังบล็อกที่ฝ่ายตรงข้ามยืนอยู่ (1 ครั้ง / 5 ช่อง)" },
-      { id: "rona", name: "โรน่า", tier: "C", rarity: "rare", cost: 3, maxUses: 1, reqSteps: 5, icon: "🪽", skillName: "การ์ดนางฟ้า", desc: "ได้รับการ์ดนางฟ้าป้องกันค่าผ่านทาง (1 ครั้ง / 5 ช่อง)" },
-      { id: "choi_baedal", name: "ชเวแพทิล", tier: "C", rarity: "common", cost: 2, maxUses: 2, reqSteps: 4, icon: "🛵", skillName: "โบนัสมาร์เบิล", desc: "สร้างบล็อกโบนัสมาร์เบิล 1 จุด (2 ครั้ง / 4 ช่อง)" },
-      { id: "richard_wu", name: "ริชาร์ด วู", tier: "C", rarity: "rare", cost: 1, maxUses: 2, reqSteps: 3, icon: "🔄", skillName: "รีเฟรชการ์ดเต๋า", desc: "ทิ้งการ์ดลูกเต๋าทั้งหมดแล้วจั่วใหม่ (2 ครั้ง / 3 ช่อง)" }
+      { id: "washington", name: "วอชิงตัน", tier: "C", rarity: "epic", cost: 5, maxUses: 1, reqSteps: 5, icon: "🏗️", skillName: "เขตพัฒนา", desc: "อัปเกรดอาคารเป็นแลนด์มาร์คทันที (1 ครั้ง / 5 ช่อง)" },
+      { id: "sakura", name: "ซากุระ", tier: "C", rarity: "rare", cost: 3, maxUses: 1, reqSteps: 5, icon: "🌸", skillName: "วาร์ปหาคู่แข่ง", desc: "ย้ายไปบล็อกที่ฝ่ายตรงข้ามยืนอยู่ (1 ครั้ง / 5 ช่อง)" },
+      { id: "rona", name: "โรน่า", tier: "C", rarity: "rare", cost: 3, maxUses: 1, reqSteps: 5, icon: "🪽", skillName: "การ์ดนางฟ้า", desc: "รับการ์ดนางฟ้ากันค่าผ่านทาง (1 ครั้ง / 5 ช่อง)" },
+      { id: "choi_baedal", name: "ชเวแพทิล", tier: "C", rarity: "common", cost: 2, maxUses: 2, reqSteps: 4, icon: "🛵", skillName: "โบนัสมาร์เบิล", desc: "รับโบนัสมาร์เบิล +$500 (2 ครั้ง / 4 ช่อง)" },
+      { id: "richard_wu", name: "ริชาร์ด วู", tier: "C", rarity: "rare", cost: 1, maxUses: 2, reqSteps: 3, icon: "🔄", skillName: "รีเฟรชการ์ดเต๋า", desc: "ทิ้งการ์ดลูกเต๋าเก่าแล้วจั่วใหม่ (2 ครั้ง / 3 ช่อง)" }
     ];
 
-    // ================= 3. SAVE PROFILE & 1,000-BOX GACHA =================
-    const SAVE_KEY = "metaworld_full21_v1";
+    const SAVE_KEY = "metaworld_3d_master_v1";
     let PLAYER = {
-      name: "CEO_Player", level: 41, trophies: 1250,
-      gold: 4117600, blueGems: 101728, redGems: 15000, summonTickets: 10,
+      name: "กาย หงิด", level: 41, trophies: 1250,
+      gold: 4117602, blueGems: 101728, redGems: 15000, summonTickets: 10,
       costCap: 22,
-      // Top Tier S Meta Set (8 + 6 + 5 + 3 = 22 COST)
       deck: ["sophie", "watson", "henry", "estelle"],
-      unlockedChars: ALL_CHARS.map(c => c.id), // Unlocked all 21 so you can test every Tier S-C combo right away!
       boxes: {
         legendary: { remaining: 544, total: 1000, hasMain: true },
         epic: { remaining: 780, total: 1000, hasMain: true },
         standard: { remaining: 920, total: 1000, hasMain: true }
       }
     };
-    try {
-      const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (saved) PLAYER = { ...PLAYER, ...saved };
-    } catch {}
+    try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) PLAYER = { ...PLAYER, ...s }; } catch {}
     function saveProfile() { localStorage.setItem(SAVE_KEY, JSON.stringify(PLAYER)); }
 
     const BANNERS = {
       legendary: {
         title: "รับตัวละครระดับตำนาน", quote: "ออกไปท่องเที่ยวตามสถานที่ต่างๆ ที่อยากไปกันเถอะ☆",
-        charName: "โซฟี (เครื่องบินส่วนตัว)", rarityTag: "ตำนาน", art: "👒✈️", cost1: 500, cost10: 5000,
+        charName: '"โซฟี" นักท่องฤดูใบไม้ร่วง', rarityTag: "ตำนาน", cost1: 500, cost10: 5000,
         skillInfo: "สกิล Tier S (COST 8): ย้ายไปยังบล็อกที่ต้องการทันทีด้วยเครื่องบินส่วนตัว (1 ครั้ง / เดิน 8 ช่อง)",
-        mainPrize: { id: "sophie", name: "โซฟี (ระดับตำนาน)", rarity: 5, icon: "✈️" }
+        mainPrize: { id: "sophie", name: '"โซฟี" นักท่องฤดูใบไม้ร่วง', rarity: 5, icon: "👒✈️" }
       },
       epic: {
         title: "รับระดับมหากาพย์", quote: "ไม่มีเป้าหมายไหนที่นักสืบอย่างผมคำนวณพลาด!",
-        charName: "วัตสัน & เฮนรี & เลอร์ควีน", rarityTag: "มหากาพย์", art: "🧭👑", cost1: 300, cost10: 3000,
+        charName: "วัตสัน & เฮนรี & เลอร์ควีน", rarityTag: "มหากาพย์", cost1: 300, cost10: 3000,
         skillInfo: "รวมตัวละคร Tier S/A สายวาร์ปหัวมุม ปันผลเงิน และเทคโอเวอร์ x2",
         mainPrize: { id: "watson", name: "วัตสัน (มหากาพย์)", rarity: 4, icon: "🧭" }
       },
       standard: {
         title: "สุ่มทั่วไป", quote: "รวบรวมการ์ดตัวละครครบทั้ง 21 แบบ!",
-        charName: "ยุนอา & เอสเทล & หนูยิ้ม", rarityTag: "มาตรฐาน", art: "🎲❄️", cost1: 200, cost10: 2000,
+        charName: "ยุนอา & เอสเทล & หนูยิ้ม", rarityTag: "มาตรฐาน", cost1: 200, cost10: 2000,
         skillInfo: "รวมตัวละครสายทำเกมเร็ว COST 1–4 ครบทุกตัว",
         mainPrize: { id: "yuna", name: "ยุนอา (หายาก)", rarity: 4, icon: "🎲" }
       }
     };
 
-    // ================= 4. LOGIN & LOBBY =================
+    // --- LOGIN & LOBBY INIT ---
+    let lobbyBuilt = false, gachaBuilt = false;
     function enterLobby() {
       const inp = document.getElementById("input-player-name").value.trim();
       if (inp) PLAYER.name = inp;
       saveProfile(); SFX.click();
       document.getElementById("login-screen").classList.add("hide");
       document.getElementById("lobby-screen").classList.add("active");
+      if (!lobbyBuilt) { buildCEOLobby3D(document.getElementById("lobby-3d-canvas")); lobbyBuilt = true; }
       refreshLobby();
     }
-    document.getElementById("btn-guest-login").addEventListener("click", enterLobby);
-    document.getElementById("btn-google-login").addEventListener("click", enterLobby);
+    document.getElementById("btn-guest-login").onclick = enterLobby;
+    document.getElementById("btn-google-login").onclick = enterLobby;
 
     function refreshLobby() {
       document.getElementById("hud-gold").textContent = PLAYER.gold.toLocaleString();
@@ -478,8 +1077,8 @@
       document.getElementById("hud-level").textContent = PLAYER.level;
       document.getElementById("hud-trophies").textContent = PLAYER.trophies;
       document.getElementById("desk-ceo-name").textContent = PLAYER.name;
-      const sumCost = PLAYER.deck.reduce((a, id) => a + (ALL_CHARS.find(c => c.id === id)?.cost || 0), 0);
-      document.getElementById("hud-cost-sum").textContent = sumCost;
+      const sum = PLAYER.deck.reduce((a, id) => a + (ALL_CHARS.find(c => c.id === id)?.cost || 0), 0);
+      document.getElementById("hud-cost-sum").textContent = sum;
       document.getElementById("hud-cost-cap").textContent = PLAYER.costCap;
     }
 
@@ -487,23 +1086,23 @@
       if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
       else document.exitFullscreen().catch(() => {});
     };
-    document.getElementById("btn-mute-sfx").onclick = (e) => {
-      SFX.muted = !SFX.muted;
-      e.target.textContent = SFX.muted ? "🔇" : "🔊";
-    };
+    document.getElementById("btn-mute-sfx").onclick = (e) => { SFX.muted = !SFX.muted; e.target.textContent = SFX.muted ? "🔇" : "🔊"; };
 
-    // ================= 5. GACHA 1,000 BOX =================
+    // --- GACHA ---
     let curBanner = "legendary";
     document.getElementById("dock-gacha").onclick = () => {
-      SFX.click(); document.getElementById("gacha-modal").classList.add("active"); renderGacha();
+      SFX.click();
+      document.getElementById("gacha-modal").classList.add("active");
+      if (!gachaBuilt) { buildGacha3D(document.getElementById("gacha-3d-canvas")); gachaBuilt = true; }
+      renderGacha();
     };
     document.getElementById("btn-close-gacha").onclick = () => {
       SFX.click(); document.getElementById("gacha-modal").classList.remove("active"); refreshLobby();
     };
-    document.querySelectorAll(".gacha-banner-tab").forEach(btn => {
+    document.querySelectorAll(".gacha-tab").forEach(btn => {
       btn.onclick = () => {
         SFX.click();
-        document.querySelectorAll(".gacha-banner-tab").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".gacha-tab").forEach(b => b.classList.remove("active"));
         btn.classList.add("active"); curBanner = btn.dataset.banner; renderGacha();
       };
     });
@@ -513,7 +1112,6 @@
       document.getElementById("gacha-red-gems").textContent = PLAYER.redGems.toLocaleString();
       document.getElementById("gacha-tickets").textContent = PLAYER.summonTickets;
       document.getElementById("box-remaining-text").textContent = `${box.remaining} / ${box.total}`;
-      document.getElementById("gacha-hero-art").textContent = b.art;
       document.getElementById("gacha-quote").textContent = b.quote;
       document.getElementById("gacha-char-name").textContent = b.charName;
       document.getElementById("gacha-rarity-tag").textContent = b.rarityTag;
@@ -544,14 +1142,12 @@
         const rem = box.remaining--;
         const r = Math.random();
         if (box.hasMain && (rem === 1 || r < Math.max(1 / rem, 0.03))) {
-          box.hasMain = false;
-          results.push(b.mainPrize);
+          box.hasMain = false; results.push(b.mainPrize);
         } else if (r < 0.18) {
           const ep = ALL_CHARS[Math.floor(Math.random() * ALL_CHARS.length)];
-          results.push({ name: `${ep.name} (ชิ้นส่วนอัปเกรด)`, rarity: 4, icon: ep.icon });
+          results.push({ name: `${ep.name} (อัปเกรด)`, rarity: 4, icon: ep.icon });
         } else {
-          PLAYER.gold += 25000;
-          results.push({ name: "เหรียญทอง +25,000", rarity: 3, icon: "🪙" });
+          PLAYER.gold += 25000; results.push({ name: "เหรียญทอง +25,000", rarity: 3, icon: "🪙" });
         }
       }
       saveProfile(); renderGacha(); SFX.build();
@@ -563,7 +1159,7 @@
       setTimeout(() => {
         met.style.display = "none"; res.classList.add("show");
         document.getElementById("pull-cards-wrap").innerHTML = results.map(it => `
-          <div class="pull-item-card r${it.rarity}">
+          <div class="pull-card r${it.rarity}">
             <div style="font-size:28px;">${it.icon}</div>
             <div>${"★".repeat(it.rarity)}</div>
             <div style="margin-top:4px;">${it.name}</div>
@@ -575,26 +1171,21 @@
     document.getElementById("btn-summon-10").onclick = () => pullGacha(10);
     document.getElementById("btn-close-results").onclick = () => document.getElementById("gacha-cinematic").classList.remove("active");
 
-    // ================= 6. 21-CHAR DECK BUILDER (WITH PRESETS & AUTO-FILL) =================
+    // --- DECK BUILDER & RANK ---
     document.getElementById("dock-deck").onclick = document.getElementById("btn-open-deck").onclick = () => {
       SFX.click(); document.getElementById("deck-modal").classList.add("active"); renderDeck();
     };
     document.querySelectorAll(".cap-btn").forEach(btn => {
-      btn.onclick = () => {
-        PLAYER.costCap = Number(btn.dataset.cap);
-        saveProfile(); renderDeck(); refreshLobby();
-      };
+      btn.onclick = () => { PLAYER.costCap = Number(btn.dataset.cap); saveProfile(); renderDeck(); refreshLobby(); };
     });
     document.getElementById("btn-auto-deck").onclick = () => {
       SFX.build();
-      if (PLAYER.costCap === 12) PLAYER.deck = ["yuna", "estelle", "leonardo", "choi_baedal"]; // 4+3+3+2 = 12
-      else if (PLAYER.costCap === 18) PLAYER.deck = ["watson", "henry", "yuna", "estelle"]; // 6+5+4+3 = 18
-      else PLAYER.deck = ["sophie", "watson", "henry", "estelle"]; // 8+6+5+3 = 22
+      if (PLAYER.costCap === 12) PLAYER.deck = ["yuna", "estelle", "leonardo", "choi_baedal"];
+      else if (PLAYER.costCap === 18) PLAYER.deck = ["watson", "henry", "yuna", "estelle"];
+      else PLAYER.deck = ["sophie", "watson", "henry", "estelle"];
       saveProfile(); renderDeck(); refreshLobby();
     };
-    document.getElementById("btn-clear-deck").onclick = () => {
-      SFX.click(); PLAYER.deck = []; saveProfile(); renderDeck(); refreshLobby();
-    };
+    document.getElementById("btn-clear-deck").onclick = () => { SFX.click(); PLAYER.deck = []; saveProfile(); renderDeck(); refreshLobby(); };
 
     function renderDeck() {
       const sum = PLAYER.deck.reduce((a, id) => a + (ALL_CHARS.find(c => c.id === id)?.cost || 0), 0);
@@ -606,33 +1197,26 @@
         const ch = ALL_CHARS.find(c => c.id === PLAYER.deck[i]);
         return `
           <div class="deck-slot ${ch ? "rarity-" + ch.rarity : ""}">
-            ${ch ? `<div style="font-size:24px;">${ch.icon}</div><div><span class="tier-badge tier-${ch.tier}">${ch.tier}</span>${ch.name}</div><div style="color:#fde047;">COST ${ch.cost}</div>` : "ช่องว่าง"}
+            ${ch ? `<div style="font-size:24px;">${ch.icon}</div><div><span class="tier-tag tier-${ch.tier}">${ch.tier}</span>${ch.name}</div><div style="color:#fde047;">COST ${ch.cost}</div>` : "ช่องว่าง"}
           </div>
         `;
       }).join("");
 
-      document.getElementById("char-roster-grid").innerHTML = ALL_CHARS.map(ch => {
-        const sel = PLAYER.deck.includes(ch.id);
-        return `
-          <div class="char-card rarity-${ch.rarity} ${sel ? "selected" : ""}" data-id="${ch.id}">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong><span class="tier-badge tier-${ch.tier}">${ch.tier}</span>${ch.icon} ${ch.name}</strong>
-              <span style="color:#fde047;font-weight:900;">C:${ch.cost}</span>
-            </div>
-            <div style="font-size:10.5px;color:#cbd5e1;margin-top:4px;">${ch.desc}</div>
+      document.getElementById("char-roster-grid").innerHTML = ALL_CHARS.map(ch => `
+        <div class="char-item rarity-${ch.rarity} ${PLAYER.deck.includes(ch.id) ? "selected" : ""}" data-id="${ch.id}">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong><span class="tier-tag tier-${ch.tier}">${ch.tier}</span>${ch.icon} ${ch.name}</strong>
+            <span style="color:#fde047;font-weight:900;">C:${ch.cost}</span>
           </div>
-        `;
-      }).join("");
+          <div style="font-size:10.5px;color:#cbd5e1;margin-top:4px;">${ch.desc}</div>
+        </div>
+      `).join("");
 
-      document.querySelectorAll(".char-card[data-id]").forEach(el => {
+      document.querySelectorAll(".char-item[data-id]").forEach(el => {
         el.onclick = () => {
           const id = el.dataset.id; SFX.click();
-          if (PLAYER.deck.includes(id)) {
-            PLAYER.deck = PLAYER.deck.filter(x => x !== id);
-          } else {
-            if (PLAYER.deck.length >= 4) PLAYER.deck.shift();
-            PLAYER.deck.push(id);
-          }
+          if (PLAYER.deck.includes(id)) PLAYER.deck = PLAYER.deck.filter(x => x !== id);
+          else { if (PLAYER.deck.length >= 4) PLAYER.deck.shift(); PLAYER.deck.push(id); }
           saveProfile(); renderDeck(); refreshLobby();
         };
       });
@@ -647,17 +1231,17 @@
         { name: `${PLAYER.name} (คุณ)`, trophies: PLAYER.trophies, lv: PLAYER.level }
       ].sort((a, b) => b.trophies - a.trophies);
       document.getElementById("leaderboard-list").innerHTML = list.map((u, i) => `
-        <div class="currency-pill" style="justify-content:space-between;border-radius:12px;padding:10px 14px;">
+        <div class="glass-pill" style="justify-content:space-between;border-radius:12px;padding:10px 14px;">
           <span>#${i + 1} ${u.name} (Lv.${u.lv})</span>
           <span style="color:#fde047;">🏆 ${u.trophies}</span>
         </div>
       `).join("");
     };
 
-    // ================= 7. MATCHMAKING & DRAFT =================
+    // --- MATCHMAKING & 3D GAMEPLAY ---
     document.getElementById("btn-open-play").onclick = () => {
       SFX.click();
-      if (PLAYER.deck.length === 0) return alert("กรุณาเลือกตัวละครอย่างน้อย 1 ตัว!");
+      if (!PLAYER.deck.length) return alert("กรุณาเลือกตัวละครอย่างน้อย 1 ตัว!");
       const sum = PLAYER.deck.reduce((a, id) => a + (ALL_CHARS.find(c => c.id === id)?.cost || 0), 0);
       if (sum > PLAYER.costCap) {
         alert(`COST เด็ค (${sum}) เกินเพดาน ${PLAYER.costCap}! กด "จัดวางอัตโนมัติ" ได้เลย`);
@@ -670,11 +1254,11 @@
     document.getElementById("btn-quick-match").onclick = () => {
       SFX.click();
       document.getElementById("play-modal").classList.remove("active");
-      document.getElementById("matchmaking-overlay").classList.add("active");
+      document.getElementById("mm-overlay").classList.add("active");
       setTimeout(() => {
-        document.getElementById("matchmaking-overlay").classList.remove("active");
+        document.getElementById("mm-overlay").classList.remove("active");
         document.getElementById("draft-overlay").classList.add("active");
-      }, 1300);
+      }, 1200);
     };
     document.getElementById("btn-create-room").onclick = () => {
       const code = Math.floor(100000 + Math.random() * 900000);
@@ -684,9 +1268,9 @@
       document.getElementById("play-modal").classList.remove("active");
       document.getElementById("draft-overlay").classList.add("active");
     };
-    document.getElementById("btn-cancel-mm").onclick = () => document.getElementById("matchmaking-overlay").classList.remove("active");
+    document.getElementById("btn-cancel-mm").onclick = () => document.getElementById("mm-overlay").classList.remove("active");
 
-    document.querySelectorAll(".draft-card").forEach(c => {
+    document.querySelectorAll(".draft-pick").forEach(c => {
       c.onclick = () => {
         SFX.build();
         document.getElementById("draft-overlay").classList.remove("active");
@@ -694,48 +1278,32 @@
       };
     });
 
-    // ================= 8. 3D GAME ENGINE + 21 CHARACTER SKILL CHARGE SYSTEM =================
     const TILES = Array.from({ length: 32 }, (_, i) => {
-      if (i === 0) return { idx: 0, name: "START", type: "start", price: 0, color: "#38bdf8" };
-      if (i === 8) return { idx: 8, name: "เกาะร้าง", type: "jail", price: 0, color: "#94a3b8" };
-      if (i === 16) return { idx: 16, name: "ร้านค้า/โอลิมปิก", type: "festival", price: 0, color: "#f59e0b" };
-      if (i === 24) return { idx: 24, name: "การรถไฟ/แท็กซี่", type: "taxi", price: 0, color: "#a855f7" };
-      if (i % 4 === 2) return { idx: i, name: "การ์ดดวง", type: "chance", price: 0, color: "#ec4899" };
+      if (i === 0) return { idx: 0, name: "START", type: "start", price: 0 };
+      if (i === 8) return { idx: 8, name: "เกาะร้าง", type: "jail", price: 0 };
+      if (i === 16) return { idx: 16, name: "ร้านค้า/โอลิมปิก", type: "festival", price: 0 };
+      if (i === 24) return { idx: 24, name: "การรถไฟ/แท็กซี่", type: "taxi", price: 0 };
+      if (i % 4 === 2) return { idx: i, name: "การ์ดดวง", type: "chance", price: 0 };
       const names = ["บรู๊คลิน", "ควีนส์", "วอลล์สตรีท", "โซโห", "ไทม์สแควร์", "บรอดเวย์", "เซ็นทรัลพาร์ค", "ฟิฟธ์อเวนิว", "เอ็มไพร์สเตท", "แมนฮัตตัน", "ลิเบอร์ตี้", "เมตาทาวเวอร์"];
-      const cols = ["#ef4444", "#ef4444", "#f97316", "#f97316", "#eab308", "#eab308", "#22c55e", "#22c55e", "#3b82f6", "#3b82f6", "#a855f7", "#a855f7"];
-      return { idx: i, name: names[i % 12], type: "city", group: (i % 6) + 1, price: 200 + (i % 6) * 60, color: cols[i % 12] };
+      return { idx: i, name: names[i % 12], type: "city", price: 200 + (i % 6) * 60 };
     });
-
     const LINES = [[1,3,4,5,7], [9,11,12,13,15], [17,19,20,21,23], [25,27,28,29,31]];
-    let game = null, board3D = null;
 
-    async function init3DIfPossible() {
-      if (board3D) return;
-      try {
-        const { Board3DEngine } = await import("./js/board-3d.js");
-        board3D = new Board3DEngine(document.getElementById("three-board-mount"));
-      } catch (e) {
-        console.warn("Using 2.5D Fallback Board", e);
-      }
-    }
+    let game = null, board3D = null, timerIv = null;
     document.getElementById("btn-cam-angle").onclick = () => { if (board3D) board3D.rotateCamera(); };
 
-    async function startMatch(firstTurn) {
+    function startMatch(firstTurn) {
       document.getElementById("lobby-screen").classList.remove("active");
       document.getElementById("game-screen").classList.add("active");
-      await init3DIfPossible();
+      if (!board3D) board3D = new Board3DEngine(document.getElementById("board-3d-canvas"));
 
       game = {
         turn: firstTurn, busy: false, props: {}, traps: {},
-        p1: { name: PLAYER.name, pos: 0, money: 2000, shield: false, frozen: false, blackout: false, devZone: null },
+        p1: { name: PLAYER.name, pos: 0, money: 2000, shield: false, frozen: false, blackout: false },
         p2: { name: "Bot Master", pos: 0, money: 2000, shield: false, frozen: false, blackout: false },
         skills: PLAYER.deck.map(id => {
           const ch = ALL_CHARS.find(c => c.id === id) || ALL_CHARS[0];
-          return {
-            ...ch,
-            usesLeft: ch.maxUses,
-            charge: ch.reqSteps // Start match with first charge ready!
-          };
+          return { ...ch, usesLeft: ch.maxUses, charge: ch.reqSteps };
         }),
         cards: [
           { label: "เดิน 3", steps: 3, jump: false },
@@ -744,22 +1312,24 @@
         ]
       };
       toast(`เริ่มเกม! ${firstTurn === "p1" ? "คุณได้เดินก่อน (1st)" : "คู่ต่อสู้เดินก่อน (1st)"}`);
+      startTimer();
       renderBoard();
       if (firstTurn === "p2") setTimeout(botTurn, 900);
     }
 
-    function toast(m) { document.getElementById("floating-toast").textContent = m; }
-    function calcPts(role) {
-      return Object.values(game.props).reduce((a, p) => a + (p.owner === role ? (p.level === 4 ? 4 : p.level) : 0), 0);
+    function startTimer() {
+      if (timerIv) clearInterval(timerIv);
+      let sec = 25;
+      document.getElementById("turn-timer-val").textContent = sec;
+      timerIv = setInterval(() => {
+        sec--;
+        document.getElementById("turn-timer-val").textContent = Math.max(0, sec);
+        if (sec <= 0) { clearInterval(timerIv); if (game && game.turn === "p1" && !game.busy) playCard(0); }
+      }, 1000);
     }
 
-    function addStepCharge(steps) {
-      game.skills.forEach(s => {
-        if (s.usesLeft > 0 && s.charge < s.reqSteps) {
-          s.charge = Math.min(s.reqSteps, s.charge + steps);
-        }
-      });
-    }
+    function toast(m) { document.getElementById("floating-toast").textContent = m; }
+    function calcPts(role) { return Object.values(game.props).reduce((a, p) => a + (p.owner === role ? (p.level === 4 ? 4 : p.level) : 0), 0); }
 
     function renderBoard(jumpRole = null) {
       document.getElementById("p1-hud-name").textContent = game.p1.name;
@@ -771,269 +1341,113 @@
 
       const myTurn = game.turn === "p1";
       document.getElementById("turn-indicator").textContent = myTurn ? "🟢 เทิร์นของคุณ — เลือกสกิลหรือการ์ดลูกเต๋า!" : "🔴 เทิร์นคู่ต่อสู้...";
+      board3D.syncState(game.p1.pos, game.p2.pos, game.props, jumpRole);
 
-      if (board3D) {
-        board3D.syncState(game.p1.pos, game.p2.pos, game.props, jumpRole);
-      } else {
-        renderFallback2DBoard();
-      }
-
-      // Render 4 Skill Cards with Charge Progress & Remaining Uses
       const skRow = document.getElementById("skill-cards-row");
       skRow.innerHTML = game.skills.map((s, i) => {
-        const isReady = s.usesLeft > 0 && s.charge >= s.reqSteps;
+        const ready = s.usesLeft > 0 && s.charge >= s.reqSteps;
         const pct = Math.min(100, Math.round((s.charge / s.reqSteps) * 100));
         return `
-          <button type="button" class="skill-card-btn ${isReady ? "ready" : ""}" data-sk="${i}" ${!myTurn || game.busy || !isReady ? "disabled" : ""}>
-            <div style="display:flex;justify-content:space-between;width:100%;">
-              <span>${s.icon} ${s.name}</span>
-              <span style="color:#fde047;">x${s.usesLeft}</span>
-            </div>
-            <div style="font-size:9.5px;color:#94a3b8;">${isReady ? "✨ พร้อมใช้งาน!" : `เดินอีก ${s.reqSteps - s.charge} ช่อง`}</div>
-            <div class="charge-bar-bg"><div class="charge-bar-fill" style="width:${pct}%;"></div></div>
+          <button type="button" class="skill-btn ${ready ? "ready" : ""}" data-sk="${i}" ${!myTurn || game.busy || !ready ? "disabled" : ""}>
+            <div style="display:flex;justify-content:space-between;"><span>${s.icon} ${s.name}</span><span style="color:#fde047;">x${s.usesLeft}</span></div>
+            <div style="font-size:10px;color:#cbd5e1;">${ready ? "✨ พร้อมใช้!" : `เดินอีก ${s.reqSteps - s.charge} ช่อง`}</div>
+            <div class="charge-track"><div class="charge-fill" style="width:${pct}%;"></div></div>
           </button>
         `;
       }).join("");
       skRow.querySelectorAll("button").forEach(b => b.onclick = () => triggerSkill(Number(b.dataset.sk)));
 
-      // Render Dice Cards
       const dcRow = document.getElementById("dice-cards-row");
       dcRow.innerHTML = game.cards.map((c, i) => `
-        <button type="button" class="dice-card-btn ${c.isDouble ? "double-card" : ""}" data-dc="${i}" ${!myTurn || game.busy ? "disabled" : ""}>
+        <button type="button" class="${c.isDouble ? "btn-gold-3d" : "btn-blue-3d"} dice-btn" data-dc="${i}" ${!myTurn || game.busy ? "disabled" : ""}>
           ${c.label}
         </button>
       `).join("");
       dcRow.querySelectorAll("button").forEach(b => b.onclick = () => playCard(Number(b.dataset.dc)));
     }
 
-    function renderFallback2DBoard() {
-      const mount = document.getElementById("three-board-mount");
-      mount.innerHTML = `<div class="board-grid" style="transform:perspective(900px) rotateX(24deg);"></div>`;
-      const grid = mount.firstChild;
-      TILES.forEach(t => {
-        let col = 1, row = 1;
-        if (t.idx <= 8) { col = 9 - t.idx; row = 9; }
-        else if (t.idx <= 16) { col = 1; row = 9 - (t.idx - 8); }
-        else if (t.idx <= 24) { col = 1 + (t.idx - 16); row = 1; }
-        else { col = 9; row = 1 + (t.idx - 24); }
-        const pr = game.props[t.idx];
-        const trap = game.traps[t.idx];
-        const d = document.createElement("div");
-        d.className = `tile ${pr?.owner === "p1" ? "tile-owner-p1" : ""} ${pr?.owner === "p2" ? "tile-owner-p2" : ""}`;
-        d.style.gridColumn = col; d.style.gridRow = row;
-        d.innerHTML = `<div class="tile-bar" style="background:${t.color};"></div><div>${t.name}${trap ? " ❄️" : ""}</div><div>${pr ? (pr.level === 4 ? "🏰" : "🏠".repeat(pr.level)) : ""}</div>`;
-        if (game.p1.pos === t.idx) d.innerHTML += `<span class="pawn-token" style="left:4px;">🔵</span>`;
-        if (game.p2.pos === t.idx) d.innerHTML += `<span class="pawn-token" style="right:4px;">🔺</span>`;
-        grid.appendChild(d);
-      });
-    }
-
-    // Target Picker Helper for Interactive Skills (Sophie, Watson, LeQueen, Estelle, Cypher)
-    function openTilePicker(title, candidateTiles, onSelect) {
-      const modal = document.getElementById("tile-picker-modal");
-      const grid = document.getElementById("picker-grid");
+    function openPicker(title, items, cb) {
+      const m = document.getElementById("picker-modal"), g = document.getElementById("picker-grid");
       document.getElementById("picker-title").textContent = title;
-      grid.innerHTML = candidateTiles.map(t => `
-        <button type="button" class="currency-pill" style="justify-content:center;padding:10px;border-radius:10px;cursor:pointer;" data-tidx="${t.idx}">
-          ${t.name}
-        </button>
-      `).join("");
-      modal.classList.add("active");
-      grid.querySelectorAll("button").forEach(b => {
-        b.onclick = () => {
-          modal.classList.remove("active");
-          onSelect(Number(b.dataset.tidx));
-        };
-      });
-      document.getElementById("btn-cancel-picker").onclick = () => modal.classList.remove("active");
+      g.innerHTML = items.map(t => `<button type="button" class="glass-pill" style="justify-content:center;padding:11px;border-radius:12px;cursor:pointer;" data-v="${t.idx}">${t.name}</button>`).join("");
+      m.classList.add("active");
+      g.querySelectorAll("button").forEach(b => b.onclick = () => { m.classList.remove("active"); cb(Number(b.dataset.v)); });
+      document.getElementById("btn-cancel-picker").onclick = () => m.classList.remove("active");
     }
 
-    function consumeSkill(s) {
-      s.usesLeft--;
-      s.charge = 0;
-      SFX.skill();
-      if (board3D) board3D.triggerSkillFX(game.p1.pos, 0xfde047);
-    }
+    function useSkillCharge(s) { s.usesLeft--; s.charge = 0; SFX.skill(); board3D.triggerSkillFX(game.p1.pos, 0xfde047); }
 
-    // ================= 9. ALL 21 CHARACTER SKILL EXECUTIONS =================
     function triggerSkill(idx) {
       const s = game.skills[idx];
       if (!s || s.usesLeft <= 0 || s.charge < s.reqSteps || game.turn !== "p1" || game.busy) return;
 
-      // 1. Sophie: Fly to ANY chosen tile
       if (s.id === "sophie") {
-        openTilePicker("✈️ โซฟี: เลือกบล็อกที่ต้องการบินไปลงทันที", TILES, (targetIdx) => {
-          consumeSkill(s);
-          game.p1.pos = targetIdx;
-          toast(`✈️ โซฟีบินไปลงที่ ${TILES[targetIdx].name}!`);
-          resolveTile("p1", "p2");
-          renderBoard("p1");
+        openPicker("✈️ โซฟี: เลือกบล็อกที่ต้องการบินไปลงทันที", TILES, (tIdx) => {
+          useSkillCharge(s); game.p1.pos = tIdx; toast(`✈️ โซฟีบินไปลงที่ ${TILES[tIdx].name}!`);
+          resolveTile("p1", "p2"); renderBoard("p1");
         });
-        return;
-      }
-
-      // 2. Watson: Warp to any corner tile (0, 8, 16, 24)
-      if (s.id === "watson") {
-        const corners = [TILES[0], TILES[8], TILES[16], TILES[24]];
-        openTilePicker("🧭 วัตสัน: เลือกบล็อกหัวมุมที่ต้องการย้ายไป", corners, (targetIdx) => {
-          consumeSkill(s);
-          game.p1.pos = targetIdx;
-          if (targetIdx === 0) game.p1.money += 500;
-          toast(`🧭 วัตสันวาร์ปไปที่ ${TILES[targetIdx].name}!`);
-          resolveTile("p1", "p2");
-          renderBoard("p1");
+      } else if (s.id === "watson") {
+        openPicker("🧭 วัตสัน: เลือกบล็อกหัวมุม", [TILES[0], TILES[8], TILES[16], TILES[24]], (tIdx) => {
+          useSkillCharge(s); game.p1.pos = tIdx; if (tIdx === 0) game.p1.money += 500;
+          toast(`🧭 วัตสันวาร์ปไปที่ ${TILES[tIdx].name}!`); resolveTile("p1", "p2"); renderBoard("p1");
         });
-        return;
-      }
-
-      // 3. LeQueen: Force Buyout 2x on an opponent's building
-      if (s.id === "lequeen") {
-        const oppTiles = Object.entries(game.props)
-          .filter(([, p]) => p.owner === "p2")
-          .map(([i]) => TILES[Number(i)]);
-        if (!oppTiles.length) return toast("ฝ่ายตรงข้ามยังไม่มีอาคารให้ซื้อต่อ!");
-        openTilePicker("👑 เลอร์ควีน: เลือกอาคารคู่แข่งเพื่อซื้อต่อ 2 เท่า", oppTiles, (targetIdx) => {
-          const t = TILES[targetIdx], pr = game.props[targetIdx];
-          const cost = t.price * pr.level * 2;
-          if (game.p1.money < cost) return toast(`เงินไม่พอซื้อต่อ (ต้องการ $${cost})`);
-          consumeSkill(s);
-          game.p1.money -= cost; game.p2.money += cost;
-          game.props[targetIdx] = { owner: "p1", level: 4 };
-          SFX.buyout();
-          toast(`👑 เลอร์ควีนซื้อต่อ ${t.name} สำเร็จ!`);
-          renderBoard();
+      } else if (s.id === "lequeen") {
+        const oppT = Object.entries(game.props).filter(([, p]) => p.owner === "p2").map(([i]) => TILES[Number(i)]);
+        if (!oppT.length) return toast("ฝ่ายตรงข้ามยังไม่มีอาคารให้ซื้อต่อ!");
+        openPicker("👑 เลอร์ควีน: เลือกอาคารคู่แข่งเพื่อซื้อต่อ 2 เท่า", oppT, (tIdx) => {
+          const t = TILES[tIdx], pr = game.props[tIdx], cost = t.price * pr.level * 2;
+          if (game.p1.money < cost) return toast(`เงินไม่พอ (ต้องการ $${cost})`);
+          useSkillCharge(s); game.p1.money -= cost; game.p2.money += cost;
+          game.props[tIdx] = { owner: "p1", level: 4 }; SFX.buyout();
+          toast(`👑 เลอร์ควีนซื้อต่อ ${t.name} สำเร็จ!`); renderBoard();
         });
-        return;
-      }
-
-      // 4. Estelle / Mirage: Place Ice or Decoy Trap on any tile
-      if (s.id === "estelle" || s.id === "mirage") {
-        openTilePicker(`${s.icon} ${s.name}: เลือกบล็อกเพื่อติดตั้งกับดัก`, TILES.filter(t => t.idx !== 0), (targetIdx) => {
-          consumeSkill(s);
-          game.traps[targetIdx] = s.id;
-          if (board3D) board3D.triggerSkillFX(targetIdx, 0x38bdf8);
-          toast(`${s.icon} ติดตั้งกับดักที่ ${TILES[targetIdx].name} เรียบร้อย!`);
-          renderBoard();
+      } else if (s.id === "estelle" || s.id === "mirage") {
+        openPicker(`${s.icon} ${s.name}: เลือกบล็อกวางกับดัก`, TILES.filter(t => t.idx !== 0), (tIdx) => {
+          useSkillCharge(s); game.traps[tIdx] = true; board3D.triggerSkillFX(tIdx, 0x38bdf8);
+          toast(`${s.icon} วางกับดักที่ ${TILES[tIdx].name}!`); renderBoard();
         });
-        return;
-      }
-
-      // 5. Cypher: Blackout opponent cities
-      if (s.id === "cypher") {
-        consumeSkill(s);
-        game.p2.blackout = true;
-        toast("🕶️ ไซเฟอร์ช็อตดับไฟบล็อกของฝ่ายตรงข้ามทั้งหมด!");
-        renderBoard();
-        return;
-      }
-
-      // 6. Henry: Earn money proportional to owned buildings
-      if (s.id === "henry") {
-        const count = Object.values(game.props).filter(p => p.owner === "p1").length;
-        const gain = 300 + count * 220;
-        consumeSkill(s);
-        game.p1.money += gain;
-        toast(`💰 เฮนรีรับปันผลอสังหาฯ +$${gain}!`);
-        renderBoard();
-        return;
-      }
-
-      // 7. Beatrice: Pick 1 of 5 dice cards
-      if (s.id === "beatrice") {
-        const choices = [
-          { idx: 2, name: "เดิน 2" }, { idx: 4, name: "เดิน 4" },
-          { idx: 6, name: "เดิน 6" }, { idx: 8, name: "JUMP 8" }, { idx: 10, name: "JUMP 10" }
-        ];
-        openTilePicker("🎴 เบียทริเซ: เลือกรับการ์ดลูกเต๋า 1 ใบ", choices, (steps) => {
-          consumeSkill(s);
-          game.cards[0] = { label: `เลือก ${steps}`, steps, jump: steps >= 8 };
-          toast(`🎴 เบียทริเซรับการ์ดเดิน ${steps} ช่อง!`);
-          renderBoard();
+      } else if (s.id === "beatrice") {
+        openPicker("🎴 เบียทริเซ: เลือกรับการ์ดลูกเต๋า 1 ใบ", [
+          { idx: 2, name: "เดิน 2" }, { idx: 4, name: "เดิน 4" }, { idx: 6, name: "เดิน 6" }, { idx: 8, name: "JUMP 8" }, { idx: 10, name: "JUMP 10" }
+        ], (steps) => {
+          useSkillCharge(s); game.cards[0] = { label: `เลือก ${steps}`, steps, jump: steps >= 8 };
+          toast(`🎴 เบียทริเซรับการ์ดเดิน ${steps} ช่อง!`); renderBoard();
         });
-        return;
-      }
-
-      // 8. Yuna: Create Double 12 Dice Card
-      if (s.id === "yuna") {
-        consumeSkill(s);
-        game.cards[0] = { label: "ดับเบิ้ล 12!", steps: 12, jump: true, isDouble: true };
-        toast("🎲 ยุนอาสร้างการ์ดลูกเต๋า ดับเบิ้ล 12 เรียบร้อย!");
-        renderBoard();
-        return;
-      }
-
-      // 9. Shu: Roulette Steal Opponent Money
-      if (s.id === "shu") {
-        consumeSkill(s);
-        const mult = Math.floor(Math.random() * 5) + 2;
-        const steal = mult * 150;
-        game.p2.money -= steal; game.p1.money += steal;
-        toast(`🎰 ชูร์หมุนรูเล็ตได้ x${mult}! ขโมยเงินคู่แข่ง +$${steal}`);
-        renderBoard();
-        return;
-      }
-
-      // 10. Nana / Catrina / Hernandez / Fate / Sakura: Targeted Teleport Skills
-      if (["nana", "catrina", "hernandez", "fate", "sakura"].includes(s.id)) {
-        consumeSkill(s);
+      } else if (s.id === "yuna") {
+        useSkillCharge(s); game.cards[0] = { label: "ดับเบิ้ล 12!", steps: 12, jump: true, isDouble: true };
+        toast("🎲 ยุนอาสร้างการ์ดดับเบิ้ล 12!"); renderBoard();
+      } else if (s.id === "henry") {
+        const gain = 350 + Object.values(game.props).filter(p => p.owner === "p1").length * 220;
+        useSkillCharge(s); game.p1.money += gain; toast(`💰 เฮนรีรับปันผล +$${gain}!`); renderBoard();
+      } else if (s.id === "shu") {
+        const steal = (Math.floor(Math.random() * 5) + 2) * 150;
+        useSkillCharge(s); game.p2.money -= steal; game.p1.money += steal;
+        toast(`🎰 ชูร์ขโมยเงินคู่แข่ง +$${steal}!`); renderBoard();
+      } else if (s.id === "cypher") {
+        useSkillCharge(s); game.p2.blackout = true; toast("🕶️ ไซเฟอร์ดับไฟเมืองคู่แข่งทั้งหมด!"); renderBoard();
+      } else if (["nana", "catrina", "hernandez", "fate", "sakura"].includes(s.id)) {
+        useSkillCharge(s);
         if (s.id === "nana") game.p1.pos = 16;
         else if (s.id === "catrina") game.p1.pos = 24;
         else if (s.id === "hernandez") { game.p1.pos = 0; game.p1.money += 500; }
         else if (s.id === "fate") game.p1.pos = 2;
         else if (s.id === "sakura") game.p1.pos = game.p2.pos;
-        toast(`${s.icon} ${s.name} ย้ายไปที่ ${TILES[game.p1.pos].name}!`);
-        resolveTile("p1", "p2");
-        renderBoard("p1");
-        return;
-      }
-
-      // 11. Leonardo / Washington: Instant Landmark Upgrade
-      if (s.id === "leonardo" || s.id === "washington") {
-        const myCities = Object.entries(game.props).filter(([, p]) => p.owner === "p1" && p.level < 4);
-        consumeSkill(s);
-        if (myCities.length) {
-          const [tIdx] = myCities[0];
-          game.props[tIdx].level = 4;
-          SFX.build();
-          toast(`${s.icon} อัปเกรด ${TILES[Number(tIdx)].name} เป็นแลนด์มาร์คทันที!`);
-        } else {
-          game.p1.money += 450;
-          toast(`${s.icon} รับเงินทุนก่อสร้าง +$450!`);
-        }
+        toast(`${s.icon} ${s.name} ย้ายไปที่ ${TILES[game.p1.pos].name}!`); resolveTile("p1", "p2"); renderBoard("p1");
+      } else if (s.id === "leonardo" || s.id === "washington") {
+        const mine = Object.entries(game.props).filter(([, p]) => p.owner === "p1" && p.level < 4);
+        useSkillCharge(s);
+        if (mine.length) { game.props[mine[0][0]].level = 4; SFX.build(); toast(`${s.icon} อัปเกรดแลนด์มาร์คทันที!`); }
+        else { game.p1.money += 450; toast(`${s.icon} รับทุนก่อสร้าง +$450!`); }
         renderBoard();
-        return;
-      }
-
-      // 12. Smiling Kid / Choi Baedal: Bonus Marble Cash
-      if (s.id === "smiling_kid" || s.id === "choi_baedal") {
-        consumeSkill(s);
-        const mult = s.id === "smiling_kid" ? (Math.floor(Math.random() * 6) + 1) : 2;
-        const cash = mult * 250;
-        game.p1.money += cash;
-        toast(`${s.icon} ${s.name} รับโบนัสมาร์เบิล +$${cash}!`);
-        renderBoard();
-        return;
-      }
-
-      // 13. Rona: Angel Card Shield
-      if (s.id === "rona") {
-        consumeSkill(s);
-        game.p1.shield = true;
-        toast("🪽 โรน่าได้รับการ์ดนางฟ้า ป้องกันค่าผ่านทาง 1 ครั้ง!");
-        renderBoard();
-        return;
-      }
-
-      // 14. Richard Wu: Redraw All Dice Cards
-      if (s.id === "richard_wu") {
-        consumeSkill(s);
-        game.cards = [
-          { label: "เดิน 4", steps: 4, jump: false },
-          { label: "JUMP 6", steps: 6, jump: true },
-          { label: "JUMP 8", steps: 8, jump: true }
-        ];
-        toast("🔄 ริชาร์ด วู ทิ้งการ์ดเต๋าเก่าและจั่วชุดใหม่ทั้งหมด!");
-        renderBoard();
+      } else if (s.id === "smiling_kid" || s.id === "choi_baedal") {
+        const cash = (s.id === "smiling_kid" ? (Math.floor(Math.random() * 6) + 1) : 2) * 250;
+        useSkillCharge(s); game.p1.money += cash; toast(`${s.icon} รับโบนัส +$${cash}!`); renderBoard();
+      } else if (s.id === "rona") {
+        useSkillCharge(s); game.p1.shield = true; toast("🪽 โรน่าได้รับการ์ดนางฟ้า!"); renderBoard();
+      } else if (s.id === "richard_wu") {
+        useSkillCharge(s);
+        game.cards = [{ label: "เดิน 4", steps: 4, jump: false }, { label: "JUMP 6", steps: 6, jump: true }, { label: "JUMP 8", steps: 8, jump: true }];
+        toast("🔄 ริชาร์ด วู จั่วการ์ดลูกเต๋าใหม่ทั้งหมด!"); renderBoard();
       }
     }
 
@@ -1049,7 +1463,6 @@
       if (game.busy || game.turn !== "p1") return;
       game.busy = true;
       const c = game.cards[idx];
-
       if (game.p1.frozen) {
         game.p1.frozen = false; toast("❄️ คุณติดสถานะแช่แข็ง ข้ามเทิร์นนี้!");
       } else {
@@ -1061,43 +1474,23 @@
           renderBoard(c.jump && s === c.steps ? "p1" : null);
           await new Promise(r => setTimeout(r, 100));
         }
-        addStepCharge(c.steps);
-
-        const pool = [
-          { label: "เดิน 2", steps: 2, jump: false },
-          { label: "เดิน 4", steps: 4, jump: false },
-          { label: "เดิน 5", steps: 5, jump: false },
-          { label: "JUMP 6", steps: 6, jump: true }
-        ];
+        game.skills.forEach(s => { if (s.usesLeft > 0) s.charge = Math.min(s.reqSteps, s.charge + c.steps); });
+        const pool = [{ label: "เดิน 2", steps: 2, jump: false }, { label: "เดิน 4", steps: 4, jump: false }, { label: "เดิน 5", steps: 5, jump: false }, { label: "JUMP 6", steps: 6, jump: true }];
         game.cards[idx] = pool[Math.floor(Math.random() * pool.length)];
         resolveTile("p1", "p2");
       }
-
       const w = checkWin("p1");
-      if (w) { if (w.line && board3D) board3D.triggerVictoryLaser(w.line); return endMatch("p1", w.reason); }
-
-      if (c.isDouble) {
-        game.busy = false;
-        toast("🎲 ดับเบิ้ล 12! ได้ทอยต่ออีก 1 เทิร์น!");
-        renderBoard();
-        return;
-      }
-
-      game.turn = "p2"; game.busy = false; renderBoard();
+      if (w) { if (w.line) board3D.triggerVictoryLaser(w.line); return endMatch("p1", w.reason); }
+      if (c.isDouble) { game.busy = false; toast("🎲 ดับเบิ้ล 12! ได้ทอยต่ออีก 1 เทิร์น!"); startTimer(); renderBoard(); return; }
+      game.turn = "p2"; game.busy = false; startTimer(); renderBoard();
       setTimeout(botTurn, 850);
     }
 
     function resolveTile(role, opp) {
       const a = game[role], o = game[opp], t = TILES[a.pos], pr = game.props[t.idx];
-
-      // Check Trap on Tile
       if (game.traps[t.idx] && role === "p2") {
-        delete game.traps[t.idx];
-        a.frozen = true;
-        toast(`❄️ ${a.name} เหยียบกับดักที่ ${t.name}! หยุดเดิน 1 เทิร์น`);
-        return;
+        delete game.traps[t.idx]; a.frozen = true; toast(`❄️ ${a.name} เหยียบกับดักที่ ${t.name}!`); return;
       }
-
       if (t.type === "chance") { a.money += 450; SFX.build(); toast("🎴 การ์ดดวง +$450!"); return; }
       if (t.type === "taxi") { a.pos = (a.pos + 4) % 32; SFX.jump(); toast("🚂 การรถไฟพุ่ง +4 ช่อง!"); return; }
       if (t.type !== "city") return;
@@ -1133,10 +1526,11 @@
       }
       const w = checkWin("p2");
       if (w) return endMatch("p2", w.reason);
-      game.turn = "p1"; game.busy = false; renderBoard();
+      game.turn = "p1"; game.busy = false; startTimer(); renderBoard();
     }
 
     function endMatch(winner, reason) {
+      if (timerIv) clearInterval(timerIv);
       const win = winner === "p1";
       if (win) SFX.victory();
       PLAYER.redGems += win ? 1000 : 250;
@@ -1147,11 +1541,11 @@
       document.getElementById("vic-title").textContent = win ? "VICTORY!" : "DEFEAT";
       document.getElementById("vic-reason").textContent = reason;
       document.getElementById("vic-rewards").textContent = `+${win ? 1000 : 250} ♦️ | +${(win ? 150000 : 30000).toLocaleString()} 🪙`;
-      document.getElementById("victory-banner").classList.add("active");
+      document.getElementById("victory-overlay").classList.add("active");
     }
 
     document.getElementById("btn-vic-lobby").onclick = () => {
-      document.getElementById("victory-banner").classList.remove("active");
+      document.getElementById("victory-overlay").classList.remove("active");
       document.getElementById("game-screen").classList.remove("active");
       document.getElementById("lobby-screen").classList.add("active");
       refreshLobby();
